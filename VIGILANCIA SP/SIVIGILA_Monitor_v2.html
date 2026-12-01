@@ -866,10 +866,12 @@ const H_USUARIOS   = 'USUARIOS';
 function doGet(e) {
   const p = e.parameter || {};
   try {
-    if (p.accion === 'ping')     return J({ok:true, ts:new Date().toISOString(), total:count()});
-    if (p.accion === 'alertas')  return J(getAlertas());
-    if (p.accion === 'config')   return J(getConfig());
-    if (p.accion === 'usuarios') return J(getUsuarios());
+    if (p.accion === 'ping')              return J({ok:true, ts:new Date().toISOString(), total:count()});
+    if (p.accion === 'alertas')           return J(getAlertas());
+    if (p.accion === 'config')            return J(getConfig());
+    if (p.accion === 'usuarios')          return J(getUsuarios());
+    if (p.accion === 'listCanalEndemico') return J(listCanalEndemico());
+    if (p.accion === 'getCanalEndemico')  return J(getCanalEndemico(p.municipio, p.evento));
     return J(getDatos(p));
   } catch(err) { return J({error:err.message}); }
 }
@@ -880,9 +882,10 @@ function doPost(e) {
     if (d.accion === 'insertar')      return J(insertar(d.registros, d.tipo_carga, d.email, d.ips_codigo||''));
     if (d.accion === 'alertas')       return J(saveAlertas(d.alertas));
     if (d.accion === 'config')        return J(saveConfig(d.config));
-    if (d.accion === 'login')         return J(loginUsuario(d.usuario, d.password_hash));
-    if (d.accion === 'crearUsuario')  return J(crearUsuario(d));
-    if (d.accion === 'toggleUsuario') return J(toggleUsuario(d.usuario, d.activo));
+    if (d.accion === 'login')              return J(loginUsuario(d.usuario, d.password_hash));
+    if (d.accion === 'crearUsuario')       return J(crearUsuario(d));
+    if (d.accion === 'toggleUsuario')      return J(toggleUsuario(d.usuario, d.activo));
+    if (d.accion === 'saveCanalEndemico')  return J(saveCanalEndemico(d));
     return J({error:'Accion desconocida'});
   } catch(err) { return J({error:err.message}); }
 }
@@ -1117,6 +1120,66 @@ function toggleUsuario(usuario, activo) {
     }
   }
   return {ok:false, error:'Usuario no encontrado'};
+}
+
+/* ---------- CANAL ENDÉMICO IRA-EDA ---------- */
+const H_CANAL = 'CANAL_ENDEMICO';
+
+function listCanalEndemico() {
+  const h = SS.getSheetByName(H_CANAL);
+  if (!h || h.getLastRow() < 2) return {ok:true, registros:[]};
+  const v = h.getDataRange().getValues(); const hd = v[0];
+  const im=hd.indexOf('municipio'), ie=hd.indexOf('evento'), is=hd.indexOf('semanas'), ic=hd.indexOf('cargado');
+  const registros = v.slice(1).map(function(r){
+    return {municipio:r[im], evento:r[ie], semanas:r[is], cargado:r[ic]};
+  });
+  return {ok:true, registros:registros};
+}
+
+function getCanalEndemico(municipio, evento) {
+  const h = SS.getSheetByName(H_CANAL);
+  if (!h || h.getLastRow() < 2) return {ok:false, error:'Sin datos'};
+  const v = h.getDataRange().getValues(); const hd = v[0];
+  const im=hd.indexOf('municipio'), ie=hd.indexOf('evento');
+  const iq1=hd.indexOf('q1'), imed=hd.indexOf('mediana'), iq3=hd.indexOf('q3');
+  const iac=hd.indexOf('actual'), is=hd.indexOf('semanas'), ivi=hd.indexOf('vigencia'), ic=hd.indexOf('cargado');
+  for (var r=1; r<v.length; r++) {
+    if (String(v[r][im])===String(municipio) && String(v[r][ie])===String(evento)) {
+      try {
+        return {ok:true, data:{
+          municipio:v[r][im], evento:v[r][ie], vigencia:v[r][ivi],
+          q1:JSON.parse(v[r][iq1]), mediana:JSON.parse(v[r][imed]),
+          q3:JSON.parse(v[r][iq3]), actual:JSON.parse(v[r][iac]),
+          semanas_reportadas:v[r][is], cargado:v[r][ic]
+        }};
+      } catch(err) { return {ok:false, error:'Error al parsear datos: '+err.message}; }
+    }
+  }
+  return {ok:false, error:'No encontrado'};
+}
+
+function saveCanalEndemico(d) {
+  var h = SS.getSheetByName(H_CANAL);
+  if (!h) {
+    h = SS.insertSheet(H_CANAL);
+    h.appendRow(['municipio','evento','vigencia','q1','mediana','q3','actual','semanas','cargado']);
+  }
+  const v = h.getLastRow() > 0 ? h.getDataRange().getValues() : [[]];
+  const hd = v[0];
+  const im=hd.indexOf('municipio'), ie=hd.indexOf('evento');
+  const fila = [d.municipio, d.evento, d.vigencia,
+    JSON.stringify(d.q1), JSON.stringify(d.mediana), JSON.stringify(d.q3), JSON.stringify(d.actual),
+    d.semanas, d.cargado];
+  for (var r=1; r<v.length; r++) {
+    if (String(v[r][im])===String(d.municipio) && String(v[r][ie])===String(d.evento)) {
+      h.getRange(r+1, 1, 1, fila.length).setValues([fila]);
+      SpreadsheetApp.flush();
+      return {ok:true, accion:'actualizado'};
+    }
+  }
+  h.appendRow(fila);
+  SpreadsheetApp.flush();
+  return {ok:true, accion:'creado'};
 }
 
 function J(d) {
@@ -2835,6 +2898,8 @@ function readCanalFile(evt){
 
 function parseCanalXLS(wb, mun){
   const store = loadCanalStore();
+  const hoy = new Date().toISOString().slice(0,10);
+  const entradas = [];
   ['IRA','EDA'].forEach(eve => {
     const ws = wb.Sheets[eve];
     if(!ws) return;
@@ -2852,10 +2917,18 @@ function parseCanalXLS(wb, mun){
     const mediana = readRow(12);
     const q1      = readRow(13);
     const semanas = actual.filter(v=>v!==null).length;
+    const entrada = {q3, mediana, q1, actual, semanas_reportadas:semanas, vigencia:2026, cargado:hoy};
     if(!store[mun]) store[mun]={};
-    store[mun][eve] = {q3, mediana, q1, actual, semanas_reportadas:semanas, vigencia:2026, cargado:new Date().toISOString().slice(0,10)};
+    store[mun][eve] = entrada;
+    entradas.push({municipio:mun, evento:eve, vigencia:2026, q3, mediana, q1, actual, semanas:semanas, cargado:hoy});
   });
   saveCanalStore(store);
+  // Guardar en Google Sheets en background (sin bloquear UI)
+  entradas.forEach(d => {
+    postGAS({accion:'saveCanalEndemico', ...d})
+      .then(r=>{ if(!r.ok) console.warn('Canal GAS error:', r.error); })
+      .catch(e=> console.warn('Canal GAS:', e.message));
+  });
 }
 
 function canalZona(actual, q1, mediana, q3){
@@ -2873,11 +2946,35 @@ function canalZonaBadge(zona){
   return `<span class="canal-zona-box ${cls}">${txt}</span>`;
 }
 
+async function fetchCanalFromGAS(mun, evt){
+  const barEl = document.getElementById('canal-status-bar');
+  if(barEl) barEl.textContent = 'Buscando datos en la nube…';
+  try{
+    const url = gasUrl();
+    const r = await fetch(`${url}?accion=getCanalEndemico&municipio=${encodeURIComponent(mun)}&evento=${encodeURIComponent(evt)}`, {redirect:'follow'});
+    const res = await r.json();
+    if(res.ok && res.data){
+      const store = loadCanalStore();
+      if(!store[mun]) store[mun]={};
+      store[mun][evt] = res.data;
+      saveCanalStore(store);
+      renderCanal(); // re-render con datos recién cargados
+    } else {
+      if(barEl) barEl.textContent = 'Sin datos cargados para '+CANAL_MUN_NOMS[mun]+' — '+evt+'. Carga el archivo del canal endémico.';
+    }
+  }catch(e){
+    if(barEl) barEl.textContent = 'Sin datos cargados para '+CANAL_MUN_NOMS[mun]+' — '+evt+'. Carga el archivo del canal endémico.';
+  }
+}
+
 function renderCanal(){
   const store  = loadCanalStore();
   const mun    = document.getElementById('canal-mun-sel')?.value || 'ABREGO';
   const evt    = CANAL_EVENTO;
   const info   = store[mun]?.[evt];
+  // Si no hay datos locales, intentar cargar desde GAS (en background)
+  if(!info) fetchCanalFromGAS(mun, evt);
+
 
   // Chips de municipios
   const chipsEl = document.getElementById('canal-mun-chips');
