@@ -304,7 +304,7 @@ pre.gas{background:var(--bg3);border:1px solid var(--border);border-radius:6px;p
   </nav>
   <div class="sb-foot">
     <div class="sb-dot" id="conn-dot"></div>
-    <span class="sb-txt" id="conn-txt">Sin configurar</span>
+    <span class="sb-txt" id="conn-txt">Conectando…</span>
     <button class="btn bg" id="mode-btn" onclick="toggleAdmin()" style="font-size:11px;padding:3px 9px">Iniciar sesión</button>
   </div>
 </aside>
@@ -1254,13 +1254,15 @@ let D_ALL=[], D_F=[], ALERTAS=[], CRITICOS=[], CHARTS={}, MAPA=null, MLAYERS=[];
 let PEND=null, PEND_TIPO='', ADMIN=false, PAG=0, INF_MODO='se';
 let SESSION=null; // {usuario, nombre, rol, ips} — null = sin sesión
 const PPP=100;
+const GAS_DEFAULT='https://script.google.com/macros/s/AKfycby3bCAgT5JuK4mrvxmjuhM7ZUBox6ip5HGDrxY6OcWMu8m4VG07blM3wJzkVb23-3pUJQ/exec';
+function gasUrl(){ return ls('gas_url') || GAS_DEFAULT; }
 
 // ============================================================
 // INIT
 // ============================================================
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('gas-pre').textContent = GAS;
-  document.getElementById('cfg-url').value   = ls('gas_url') || '';
+  document.getElementById('cfg-url').value   = ls('gas_url') || GAS_DEFAULT;
   document.getElementById('cfg-email').value = ls('gas_email') || 'saludpublica@esehrno.gov.co';
   ALERTAS  = JSON.parse(ls('siv_alr')  || '[]');
   CRITICOS = JSON.parse(ls('siv_crit') || '[]');
@@ -1290,8 +1292,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const savedSession=ls('siv_session');
   if(savedSession){ try{ SESSION=JSON.parse(savedSession); ADMIN=(SESSION.rol==='admin'); updAdminUI(); if(SESSION.rol==='ips'&&SESSION.ips){const sel=document.getElementById('f-mun');if(sel)sel.value=SESSION.ips;} }catch(e){ localStorage.removeItem('siv_session'); } }
 
-  updConn(); updCfgInfo();
-  const url=ls('gas_url'); if(url) setTimeout(pullData,400);
+  updCfgInfo();
+  setTimeout(pullData,400);
 });
 
 // ============================================================
@@ -1324,7 +1326,7 @@ async function checkLogin(){
   }
 
   // Usuario IPS: verificar contra GAS
-  const url=ls('gas_url');
+  const url=gasUrl();
   if(!url){toast('URL del Apps Script no configurada. Contacta al administrador.','error');return;}
   showLod('Verificando credenciales…');
   try{
@@ -1413,7 +1415,7 @@ function switchTab(group,pane,el){
 // API
 // ============================================================
 async function pullData(){
-  const url=ls('gas_url'); if(!url){toast('Configura la URL del Apps Script primero','warn');setV('config');return;}
+  const url=gasUrl(); if(!url){toast('Configura la URL del Apps Script primero','warn');setV('config');return;}
   showLod('Cargando datos desde Google Sheets…');
   try{
     const r=await fetch(url+'?accion=datos',{redirect:'follow'});
@@ -1429,7 +1431,7 @@ async function pullData(){
 }
 
 async function postGAS(payload){
-  const url=ls('gas_url'); if(!url) throw new Error('URL no configurada');
+  const url=gasUrl(); if(!url) throw new Error('URL no configurada');
   const r=await fetch(url,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain'},redirect:'follow'});
   return r.json();
 }
@@ -1862,7 +1864,7 @@ async function doLoad(){
   const ipsTag=SESSION?.rol==='ips'?SESSION.ips:'';
   let gasMsg='';
   try{
-    const url=ls('gas_url');
+    const url=gasUrl();
     if(url){ const res=await postGAS({accion:'insertar',registros:PEND,tipo_carga:PEND_TIPO,email:ls('gas_email')||'',ips_codigo:ipsTag}); gasMsg=res.ok?` · GAS: ${res.insertados} insertados`:` · GAS error: ${res.error}`; }
   }catch(e){ gasMsg=` · (GAS: ${e.message})`; }
   D_ALL=[...D_ALL,...PEND.map(r=>({...r,tipo_carga:PEND_TIPO,ips_codigo:ipsTag}))];
@@ -2727,7 +2729,7 @@ function ls(k){return localStorage.getItem(k);}
 const IPS_NOMS={ABREGO:'Ábrego',CONVENCION:'Convención','EL CARMEN':'El Carmen',GUAMALITO:'Guamalito',TEORAMA:'Teorama'};
 
 async function cargarUsuarios(){
-  const url=ls('gas_url');
+  const url=gasUrl();
   const el=document.getElementById('usr-list'); if(!el)return;
   if(!url){el.innerHTML='<p style="font-size:12px;color:var(--text2)">URL GAS no configurada. Ve a "Conexión GAS" primero.</p>';return;}
   el.innerHTML='<p style="font-size:12px;color:var(--text2)">Cargando…</p>';
@@ -2760,7 +2762,7 @@ async function crearUsuarioIPS(){
   const pass=document.getElementById('nu-pass').value;
   if(!usuario||!nombre||!pass){toast('Completa todos los campos','error');return;}
   if(pass.length<4){toast('La contraseña debe tener al menos 4 caracteres','error');return;}
-  const url=ls('gas_url');
+  const url=gasUrl();
   if(!url){toast('URL GAS no configurada','warn');return;}
   showLod('Creando usuario…');
   try{
@@ -2776,7 +2778,7 @@ async function crearUsuarioIPS(){
 }
 
 async function toggleUsuarioIPS(usuario, activo){
-  const url=ls('gas_url');
+  const url=gasUrl();
   if(!url){toast('URL GAS no configurada','warn');return;}
   showLod('Actualizando usuario…');
   try{
