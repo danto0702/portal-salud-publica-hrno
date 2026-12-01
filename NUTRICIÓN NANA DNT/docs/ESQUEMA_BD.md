@@ -115,10 +115,21 @@ trigger `dnt_audita_clave` sobre `auth.users` hace que no sirva en silencio:
 - Pone `clave_provisional` en `true`, así que al entrar el módulo exige elegir otra y la
   persona se entera de que alguien le tocó la cuenta.
 
-Los cambios hechos desde el módulo también pasan por el trigger, pero acto seguido el
-propio flujo levanta la marca (`cambiarClave`) o la confirma (acción `clave`). **Un
-`clave_modificada` sin su evento del módulo al lado se hizo por fuera.** La auditoría
-los pinta en naranja y lo explica sobre la tabla.
+El trigger distingue quién pidió el cambio, y lo decide **dentro de la misma transacción**:
+
+| Qué ve | Qué hace | Evento |
+|---|---|---|
+| `clave_cambio_pedido_en` de hace menos de 2 minutos | Lo pidió la persona: levanta la marca y sella `clave_cambiada_en` | `clave_cambiada` |
+| Sin ese aviso | Vino de fuera: pone la marca | `clave_modificada` |
+
+El módulo escribe ese aviso **antes** de llamar a `updateUser`, con la sesión todavía viva.
+
+> **Por qué antes y no después.** La primera versión cambiaba la contraseña y *luego*
+> levantaba la marca desde el navegador. Cuando cambiar la contraseña cierra la sesión, ese
+> paso de después se queda sin con qué autenticarse y no ocurre: la marca se queda puesta,
+> el módulo vuelve a exigir el cambio, y así para siempre. Le pasó al administrador —tres
+> cambios en noviembre sin que `clave_cambiada_en` se moviera— y lo dejó fuera del módulo.
+> El aviso previo es lo que quita esa dependencia: después del cambio no hace falta nada.
 
 La función captura cualquier excepción y deja pasar: una falla de la auditoría nunca puede
 tumbar el ingreso.
