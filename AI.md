@@ -68,6 +68,9 @@ PORTAL SALUD PÚBLICA/               ← raíz del repo
 ├── MISIÓN MÉDICA/
 │   └── Modulo_Identificacion_Mision_Medica.html
 │
+├── INDICADORES EBS/                ← Módulo público Indicadores EBS (Supabase, PIN por equipo)
+│   └── Indicadores_EBS.html
+│
 ├── HERRAMIENTAS/                   ← Scripts y herramientas locales
 │   ├── Consolidador_PAI.html
 │   ├── consolidar_pai.py
@@ -283,6 +286,20 @@ Fila 10+: datos reales
 
 ---
 
+### 5. Indicadores_EBS.html (módulo público, sin login)
+**Ruta:** `INDICADORES EBS/Indicadores_EBS.html` · URL: `https://danto0702.github.io/portal-salud-publica-hrno/INDICADORES%20EBS/Indicadores_EBS.html`
+**Tecnología:** HTML + CSS + JS puro · supabase-js 2 (jsdelivr) + `../auth.js` (`window.portalSb`) · SheetJS local `../libs/xlsx.full.min.js`. **No llama a `portalVerificarSesion`** (es público, como `Consulta_Cuenta.html`).
+**Funciones:** Reportar (71 indicadores obligatorios por equipo y mes), Consolidado (por resolución y corte, CSV), Excel (plantilla por equipo con todos los meses y carga masiva).
+**Backend (proyecto Supabase `wttljozqyaxlzilomnef`, migración `ebs_indicadores_modulo`):**
+- Tablas con RLS y **sin políticas** (anon/authenticated sin privilegios): `ebs_ind_equipos` (21 equipos, `pin_hash` bcrypt), `ebs_ind_config` (`resoluciones`, `meses`, `pin_maestro_hash`), `ebs_ind_reportes`, `ebs_ind_bitacora`; vista `ebs_ind_valores_v` (un renglón por indicador, solo para análisis del coordinador).
+- Todo el acceso público va por RPC `SECURITY DEFINER`: `ebs_ind_config_publica()`, `ebs_ind_reportes_publicos(p_res)`, `ebs_ind_guardar(p_clave, p_data, p_pin)`.
+- Clave de reporte: `RES_EBSNNN_AAAA-MM` (ej. `0272-2026_EBS001_2026-07`). El PIN es de 6 dígitos por equipo, más un PIN maestro; tras 8 PIN incorrectos en 15 min el equipo se bloquea. Un PIN incorrecto devuelve `{ok:false, error}` (para que quede en `ebs_ind_bitacora`); la página lo muestra como mensaje.
+- Los PIN en claro **no** están en la base ni en el repo; el listado lo conserva el coordinador fuera del repositorio. Para cambiar un PIN: `update ebs_ind_equipos set pin_hash = crypt('NUEVO', gen_salt('bf')) where id = 'EBS001';`
+- Módulo registrado en `portal_modulos` (`indicadores_ebs`, `es_publico = true`); tarjeta y acceso rápido en `index.html`.
+- El shim `window.claude.use('db'|'user'|'downloads')` de la página traduce las llamadas del formulario a esas RPC (polling de reportes cada 60 s, refresco con debounce de 1,5 s tras guardar).
+
+---
+
 ## Convenciones de código
 
 | Regla | Detalle |
@@ -460,6 +477,7 @@ Cuando un prompt use uno de estos alias, mapear obligatoriamente a la ruta exact
 | **Backend PAI** | `PAI/CertiVac_Backend.gs` |
 | **Monitor SIVIGILA** | `VIGILANCIA SP/SIVIGILA_Monitor_v2.html` |
 | **Misión Médica** | `MISIÓN MÉDICA/Modulo_Identificacion_Mision_Medica.html` |
+| **Indicadores EBS** | `INDICADORES EBS/Indicadores_EBS.html` |
 
 ### Herramientas Interoperables
 

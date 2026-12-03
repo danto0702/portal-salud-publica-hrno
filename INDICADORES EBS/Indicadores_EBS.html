@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicadores EBS — reporte por equipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#151312);
+  --ink:light-dark(#1a1817,#f1efed);
+  --muted:light-dark(#5a5551,#aaa49e);
+  --line:light-dark(#d8d3ce,#3b3633);
+  --soft:light-dark(#f3f7f7,#1e1c1b);
+  --brand:#0d7680;
+  --brand-ink:light-dark(#0d7680,#52c3cd);
+  --band-ink:#ffffff;
+  --danger:light-dark(#b42318,#ff8f85);
+  --danger-bg:light-dark(#fdf1f0,#2c1816);
+  --accent:light-dark(#990f3d,#ff86a9);
+  --ok:light-dark(#0b5d65,#7fd4dc);
+  --font:"Libre Franklin",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.5}
+.band{background:var(--brand);color:var(--band-ink);padding:28px 20px 0}
+.band-in{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,40px);line-height:1.1;font-weight:800;margin:0 0 8px;letter-spacing:-.01em}
+.sub{margin:0 0 20px;font-size:16px;opacity:.95}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;color:var(--band-ink);text-decoration:none;font-weight:600;border-radius:8px 8px 0 0}
+.tab:hover{background:rgba(255,255,255,.18)}
+.tab[aria-current=page]{background:var(--bg);color:var(--brand-ink)}
+.tab,.btn,.bar>i{transition:background-color .15s ease,width .15s ease}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--brand-ink);outline-offset:2px}
+.band a:focus-visible{outline-color:#fff}
+main{padding:24px 20px 64px;margin:0 auto}
+#v-reportar{max-width:860px;margin:0 auto}
+#v-consolidado{max-width:1240px;margin:0 auto}
+#v-excel{max-width:1240px;margin:0 auto}
+input[type=radio]{width:24px;min-height:24px;height:24px;padding:0;accent-color:var(--brand)}
+.dz.over{border-color:var(--brand-ink);background:var(--soft)}
+.xpanel{border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 24px}
+.xgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px}
+.xlist{margin:8px 0 0;padding-left:20px}
+[hidden]{display:none!important}
+h2{font-size:22px;line-height:1.25;margin:0;font-weight:800}
+h3{font-size:18px;margin:0 0 4px;font-weight:600}
+.notice{border:1px solid var(--line);background:var(--soft);padding:12px 16px;border-radius:8px;margin:0 0 16px}
+.notice.off{border-color:var(--accent)}
+.note{margin:16px 0;font-size:16px;padding:12px 16px;background:var(--soft);border-radius:8px;border:1px solid var(--line)}
+.field{display:flex;flex-direction:column;gap:4px;margin:0 0 16px}
+label,.lbl{font-weight:600;font-size:15px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:96px}
+input[type=checkbox]{width:24px;min-height:24px;height:24px;padding:0;accent-color:var(--brand)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.info{margin:0 0 16px;font-size:15px;color:var(--muted)}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 20px;border-radius:8px;border:1px solid var(--brand-ink);background:var(--bg);color:var(--brand-ink);cursor:pointer}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--brand);color:#fff;border-color:var(--brand)}
+.btn.primary:hover{background:#0a5f67}
+.btn[disabled]{opacity:.55;cursor:not-allowed}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin:24px 0}
+.status{min-height:24px;margin:8px 0;font-weight:600}
+.status.err{color:var(--danger)}
+.status.ok{color:var(--ok)}
+.prog{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line);margin:0 0 16px}
+.prog p{margin:0 0 6px;font-weight:600}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--brand)}
+.grp{margin:32px 0 12px}
+.grp h2{background:var(--brand);color:var(--band-ink);padding:10px 16px;border-radius:8px;font-size:20px}
+.card{border:1px solid var(--line);border-radius:8px;padding:16px;margin:0 0 16px;background:var(--bg)}
+.card h3 .n{color:var(--brand-ink);margin-right:6px}
+.small{font-size:14px;color:var(--muted);margin:2px 0}
+.small b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+.grid .full{grid-column:1/-1}
+.grid.one{grid-template-columns:1fr 1fr}
+.res{min-height:44px;display:flex;align-items:center;justify-content:flex-end;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.warn{margin:8px 0 0;color:var(--danger);font-weight:600;font-size:15px}
+.card.bad{background:var(--danger-bg)}
+details.sec{margin:32px 0;border:1px solid var(--line);border-radius:8px}
+details.sec>summary{cursor:pointer;padding:12px 16px;font-weight:800;font-size:18px;min-height:44px}
+details.sec>.inner{padding:0 16px 8px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;margin:0 0 24px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--brand);color:#fff;font-weight:600;white-space:nowrap}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;border:1px solid currentColor;font-weight:600;font-size:14px;white-space:nowrap}
+.b-enviado{color:var(--ok)}
+.b-borrador{color:var(--muted)}
+.b-sin{color:var(--accent)}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;align-items:end;margin:0 0 24px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk label{font-weight:400}
+.empty{border:1px dashed var(--muted);border-radius:8px;padding:24px;text-align:center;margin:0 0 24px}
+.cfgrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:0 0 8px;align-items:center}
+.sr{position:absolute;left:-9999px}
+@media (max-width:600px){
+  .grid,.grid.one{grid-template-columns:1fr}
+  .cfgrow{grid-template-columns:1fr}
+  .stack thead{display:none}
+  .stack,.stack tbody,.stack tr,.stack td{display:block;width:100%}
+  .stack tr{border-bottom:1px solid var(--line);padding:8px 0}
+  .stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:6px 12px;text-align:right}
+  .stack td::before{content:attr(data-label);font-weight:600;text-align:left;flex:none}
+  .actions .btn{flex:1 1 100%}
+}
+@media (prefers-reduced-motion:reduce){.tab,.btn,.bar>i{transition:none}}
+.back{display:inline-block;margin:0 0 14px;color:var(--band-ink);text-decoration:none;font-size:14px;font-weight:600;opacity:.95;padding:4px 0}
+.back:hover{text-decoration:underline}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="../auth.js"></script>
+<script src="../libs/xlsx.full.min.js"></script>
+</head>
+<body>
+<header class="band"><div class="band-in">
+  <a class="back" href="../index.html">← Portal</a>
+  <h1>Indicadores EBS — reporte por equipo</h1>
+  <p class="sub">ESE Hospital Regional Noroccidental · Matriz de seguimiento MSPS</p>
+  <nav class="tabs" aria-label="Secciones">
+    <a class="tab" id="t-reportar" href="#reportar">Reportar</a>
+    <a class="tab" id="t-consolidado" href="#consolidado">Consolidado</a>
+    <a class="tab" id="t-excel" href="#excel">Excel (carga masiva)</a>
+  </nav>
+</div></header>
+<main>
+<div id="aviso" class="notice" hidden role="status"></div>
+
+<section id="v-reportar" aria-labelledby="h-rep">
+  <h2 id="h-rep" class="sr">Reportar indicadores</h2>
+  <form id="frm" novalidate>
+    <div class="field"><label for="sel-res">Resolución</label><select id="sel-res"></select></div>
+    <div class="field"><label for="sel-ebs">Equipo</label><select id="sel-ebs"></select></div>
+    <div class="field"><label for="inp-corte">Corte (mes)</label><input id="inp-corte" type="month"></div>
+    <div class="field"><label for="inp-jefe">Jefe del equipo (nombre)</label><input id="inp-jefe" type="text" autocomplete="name" maxlength="120"></div>
+    <div class="field"><label for="inp-pin">PIN del equipo</label><input id="inp-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="inp-pin-ayuda"><span class="small" id="inp-pin-ayuda">Lo entrega la Coordinación de Salud Pública. Sin PIN puede consultar, pero no guardar.</span></div>
+  </form>
+  <p class="info" id="rep-info" aria-live="polite"></p>
+  <p class="small"><a href="#excel" id="rep-xl">¿Prefiere Excel? Descargue la plantilla de su equipo con todos los meses →</a></p>
+  <p class="note">Reporte acumulado desde el inicio de operación del equipo hasta el último día del mes de corte. Use las fuentes indicadas (SI-APS, Anexo técnico No. 2, PEDT/SISPRO, RIPS).</p>
+  <div class="prog"><p id="prog-txt"></p><div class="bar" role="progressbar" aria-label="Progreso de obligatorios" id="prog-bar" aria-valuemin="0"><i id="prog-fill"></i></div></div>
+  <div id="lista"></div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  <div class="actions">
+    <button type="button" class="btn" id="btn-borrador">Guardar borrador</button>
+    <button type="button" class="btn primary" id="btn-enviar">Enviar reporte</button>
+  </div>
+
+  <details class="sec" id="cfg-sec" hidden>
+    <summary>Configurar equipos</summary>
+    <div class="inner">
+      <p class="info">Edite el nombre y el municipio de cada equipo, agregue o quite equipos y administre las resoluciones.</p>
+      <div id="cfg-equipos"></div>
+      <button type="button" class="btn" id="cfg-add">Agregar equipo</button>
+      <div class="field" style="margin-top:20px"><label for="cfg-res">Resoluciones (una por línea)</label><textarea id="cfg-res"></textarea></div>
+      <div class="actions"><button type="button" class="btn primary" id="cfg-save">Guardar configuración</button></div>
+      <div class="status" id="cfg-status" role="status" aria-live="polite"></div>
+    </div>
+  </details>
+</section>
+
+<section id="v-consolidado" aria-labelledby="h-con" hidden>
+  <h2 id="h-con" class="sr">Consolidado</h2>
+  <div class="filters">
+    <div class="field" style="margin:0"><label for="c-res">Resolución</label><select id="c-res"></select></div>
+    <div class="field" style="margin:0"><label for="c-corte">Corte (mes)</label><input id="c-corte" type="month"></div>
+    <div class="chk"><input type="checkbox" id="c-borr"><label for="c-borr">Incluir borradores</label></div>
+  </div>
+  <div class="status" id="c-status" role="status" aria-live="polite"></div>
+  <h2 style="margin:0 0 12px">Cumplimiento por equipo</h2>
+  <div class="tw"><table class="stack" id="t-cumpl"><thead><tr><th>Equipo</th><th>Municipio</th><th>Jefe</th><th>Estado</th><th class="r">Obligatorios completos</th><th>Fecha</th></tr></thead><tbody></tbody></table></div>
+  <div id="c-vacio" class="empty" hidden><p><b>Aún no hay reportes para este corte.</b></p><p class="small">Cuando los jefes de equipo envíen sus reportes, aquí verá la consolidación.</p></div>
+  <h2 style="margin:0 0 12px">Indicadores consolidados</h2>
+  <div class="actions" style="margin-top:0">
+    <button type="button" class="btn primary" id="b-desc" hidden>Descargar CSV</button>
+    <button type="button" class="btn" id="b-copy">Copiar CSV</button>
+  </div>
+  <div class="tw"><table id="t-ind"><thead><tr><th class="r">N.º</th><th>Componente</th><th>Indicador</th><th class="r">Σ numerador</th><th class="r">Σ denominador</th><th class="r">Resultado</th><th class="r">Equipos que reportaron</th></tr></thead><tbody></tbody></table></div>
+  <details class="sec"><summary>Detalle por equipo</summary><div class="inner"><div class="tw" id="t-mat"></div></div></details>
+</section>
+<section id="v-excel" aria-labelledby="h-xl" hidden>
+  <h2 id="h-xl" class="sr">Excel (carga masiva)</h2>
+  <div class="xpanel">
+    <h2 style="margin:0 0 4px">1. Descargar plantilla</h2>
+    <p class="info">Descargue un libro de Excel para un solo equipo, con todos los meses de la resolución. El jefe lo va llenando mes a mes y lo carga cuando quiera en el paso 2.</p>
+    <div class="xgrid">
+      <div class="field"><label for="x-res">Resolución</label><select id="x-res"></select></div>
+      <div class="field"><label for="x-eq">Equipo</label><select id="x-eq"></select></div>
+      <div class="field"><label for="x-desde">Desde (mes)</label><input id="x-desde" type="month"></div>
+      <div class="field"><label for="x-hasta">Hasta (mes)</label><input id="x-hasta" type="month"></div>
+    </div>
+    <div class="chk"><input type="checkbox" id="x-pre" checked><label for="x-pre">Precargar valores ya guardados</label></div>
+    <div class="actions" style="margin-bottom:0"><button type="button" class="btn primary" id="x-btn-dl" disabled>Descargar plantilla</button></div>
+    <div class="status" id="x-dl-st" role="status" aria-live="polite"></div>
+  </div>
+  <div class="xpanel">
+    <h2 style="margin:0 0 4px">2. Cargar el archivo diligenciado</h2>
+    <p class="info">Puede cargar el mismo archivo varias veces. Las celdas vacías no borran lo que ya está guardado. Los datos con error no se cargan.</p>
+    <div class="empty dz" id="dz">
+      <p><b>Arrastre aquí el archivo .xlsx</b> o elíjalo:</p>
+      <label for="x-file" class="sr">Archivo de Excel</label>
+      <input type="file" id="x-file" accept=".xlsx,.xls">
+    </div>
+    <div class="field"><label for="x-pin">PIN del equipo (o PIN maestro)</label><input id="x-pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" aria-describedby="x-pin-ayuda"><span class="small" id="x-pin-ayuda">Lo entrega la Coordinación de Salud Pública. Sin PIN puede consultar, pero no guardar.</span></div>
+    <div class="status" id="x-up-st" role="status" aria-live="polite"></div>
+    <fieldset class="field" style="border:0;padding:0;margin:0 0 8px">
+      <legend class="lbl">Opciones de carga</legend>
+      <div class="chk"><input type="radio" name="x-modo" id="x-m-b" value="borrador" checked><label for="x-m-b">Guardar como borrador</label></div>
+      <div class="chk"><input type="radio" name="x-modo" id="x-m-e" value="enviado"><label for="x-m-e">Enviar los reportes completos</label></div>
+    </fieldset>
+    <div id="x-prev"></div>
+    <div id="x-err"></div>
+    <div class="actions" style="margin-bottom:8px"><button type="button" class="btn primary" id="x-btn-load" disabled>Cargar reportes</button></div>
+    <div id="x-prog" hidden><p class="small" id="x-prog-txt" style="margin:0 0 6px"></p><div class="bar" role="progressbar" aria-label="Progreso de la carga" id="x-bar" aria-valuemin="0"><i id="x-bar-fill"></i></div></div>
+    <div id="x-result" role="status" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+
+<script>
+/* ===== Capa de compatibilidad: window.claude.use() respaldado por Supabase (RPC públicas, sin inicio de sesión) ===== */
+(function(){
+  var SB = window.portalSb || null;
+  var PIN_KEY = 'ebs_pin';
+  var SNAP_MS = 60000, REFRESH_DELAY_MS = 1500;
+
+  function rpc(fn, args){
+    return new Promise(function(ok, ko){
+      if (!SB){ ko(new Error('Sin conexión con el servidor')); return; }
+      var p;
+      try { p = SB.rpc(fn, args || {}); } catch (e) { ko(e); return; }
+      Promise.resolve(p).then(function(res){
+        if (res && res.error){
+          var m = res.error.message || res.error.details || 'Error del servidor';
+          ko(new Error(m)); return;
+        }
+        ok(res ? res.data : null);
+      }, function(e){
+        ko(e instanceof Error ? e : new Error((e && e.message) || String(e || 'Error del servidor')));
+      });
+    });
+  }
+  function call(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (fn === 'getConfig') return rpc('ebs_ind_config_publica');
+    if (fn === 'getReportes') return rpc('ebs_ind_reportes_publicos');
+    if (fn === 'guardarReporte'){
+      return rpc('ebs_ind_guardar', { p_clave: args[0], p_data: args[1], p_pin: args[2] }).then(function(r){
+        if (r && r.ok === false) throw new Error(r.error || 'No se pudo guardar');
+        if (r && r.error) throw new Error(r.error);
+        return r;
+      });
+    }
+    return Promise.reject(new Error('Operación no disponible: ' + fn));
+  }
+
+  function pinStore(v){
+    try { if (v === undefined) return sessionStorage.getItem(PIN_KEY) || ''; sessionStorage.setItem(PIN_KEY, v); } catch (e) {}
+    return v === undefined ? '' : v;
+  }
+  window.__pinActual = function(){
+    var id = location.hash === '#excel' ? 'x-pin' : 'inp-pin';
+    var el = document.getElementById(id);
+    var v = el ? el.value : pinStore();
+    return String(v || '').replace(/\s+/g, '');
+  };
+  function initPinFields(){
+    var ids = ['inp-pin', 'x-pin'], saved = pinStore();
+    ids.forEach(function(id){
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (saved) el.value = saved;
+      el.addEventListener('input', function(){
+        var v = el.value.replace(/\D/g, '').slice(0, 6);
+        if (v !== el.value) el.value = v;
+        pinStore(v);
+        ids.forEach(function(o){ var e2 = document.getElementById(o); if (e2 && e2 !== el) e2.value = v; });
+      });
+    });
+  }
+  if (typeof document !== 'undefined'){
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPinFields);
+    else initPinFields();
+  }
+
+  function mkSnap(arr){
+    return { docs: arr.map(function(r){ return { id: r.id, exists: true, data: function(){ return r.data; } }; }) };
+  }
+  function mkDocSnap(obj){ return { id: 'ebs', exists: true, data: function(){ return obj; } }; }
+
+  var reportListeners = [], pollTimer = null, refreshTimer = null;
+  function refreshReportes(){
+    if (!reportListeners.length) return Promise.resolve();
+    return call('getReportes').then(function(list){
+      var snap = mkSnap(list || []);
+      reportListeners.slice().forEach(function(l){ try { l.cb(snap); } catch (e) {} });
+    }).catch(function(err){
+      reportListeners.slice().forEach(function(l){ if (l.err) try { l.err(err); } catch (e) {} });
+    });
+  }
+  function scheduleRefresh(){
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(function(){ refreshTimer = null; refreshReportes(); }, REFRESH_DELAY_MS);
+  }
+
+  var db = {
+    collection: function(name){
+      if (name !== 'reportes') throw new Error('Colección no disponible: ' + name);
+      return {
+        onSnapshot: function(cb, errCb){
+          var l = { cb: cb, err: errCb };
+          reportListeners.push(l);
+          if (!pollTimer) pollTimer = setInterval(refreshReportes, SNAP_MS);
+          call('getReportes').then(function(list){ cb(mkSnap(list || [])); })
+            .catch(function(err){ if (errCb) errCb(err); });
+          return function(){
+            var i = reportListeners.indexOf(l); if (i >= 0) reportListeners.splice(i, 1);
+            if (!reportListeners.length && pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+          };
+        }
+      };
+    },
+    doc: function(path){
+      if (path === 'config/ebs'){
+        return {
+          get: function(){ return call('getConfig').then(mkDocSnap); },
+          onSnapshot: function(cb, errCb){
+            call('getConfig').then(function(c){ cb(mkDocSnap(c)); }).catch(function(err){ if (errCb) errCb(err); });
+            return function(){};
+          },
+          set: function(){ return Promise.reject(new Error('La configuración se administra en la base de datos')); }
+        };
+      }
+      if (path.indexOf('reportes/') === 0){
+        var key = path.slice('reportes/'.length);
+        return {
+          set: function(data){
+            var pin = typeof window.__pinActual === 'function' ? window.__pinActual() : '';
+            if (!pin){
+              try {
+                var el = document.getElementById(location.hash === '#excel' ? 'x-pin' : 'inp-pin');
+                if (el && el.focus) el.focus();
+              } catch (e) {}
+              return Promise.reject(new Error('Escriba el PIN del equipo'));
+            }
+            return call('guardarReporte', key, data, pin).then(function(r){
+              if (r && r.actualizado && data) data.actualizado = r.actualizado;
+              scheduleRefresh();
+              return r;
+            });
+          },
+          get: function(){
+            return call('getReportes').then(function(list){
+              var f = (list || []).filter(function(x){ return x.id === key; })[0];
+              return f ? { id: key, exists: true, data: function(){ return f.data; } } : { id: key, exists: false, data: function(){ return undefined; } };
+            });
+          },
+          onSnapshot: function(cb, errCb){ call('getReportes').then(function(list){
+            var f = (list || []).filter(function(x){ return x.id === key; })[0];
+            cb(f ? { id: key, exists: true, data: function(){ return f.data; } } : { id: key, exists: false, data: function(){ return undefined; } });
+          }).catch(function(e){ if (errCb) errCb(e); }); return function(){}; }
+        };
+      }
+      throw new Error('Documento no disponible: ' + path);
+    }
+  };
+
+  var user = {
+    id: function(){ return Promise.resolve('anonimo'); },
+    isOwner: function(){ return Promise.resolve(false); },
+    canEdit: function(){ return Promise.resolve(false); },
+    profiles: function(){ return Promise.resolve({}); }
+  };
+
+  var downloads = {
+    save: function(o){
+      return new Promise(function(ok, ko){
+        try {
+          var d = o.data, type;
+          if (typeof d === 'string') type = 'text/csv;charset=utf-8';
+          else type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+          var blob = new Blob([d], { type: type });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url; a.download = o.filename; a.style.display = 'none';
+          document.body.appendChild(a); a.click();
+          setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch (e) {} }, 4000);
+          ok({ status: 'saved' });
+        } catch (e) { ko({ code: 'unavailable', message: (e && e.message) || 'No se pudo descargar' }); }
+      });
+    }
+  };
+
+  window.claude = {
+    use: function(name){
+      if (name === 'db') return Promise.resolve(SB ? db : null);
+      if (name === 'user') return Promise.resolve(user);
+      if (name === 'downloads') return Promise.resolve(downloads);
+      return Promise.resolve(null);
+    }
+  };
+  window.__ebsShim = { call: call, refreshReportes: refreshReportes };
+})();
+/* ===== fin de la capa de compatibilidad ===== */
+{
+const D06 = [{"n": "D1", "comp": "Informe técnico D06", "ind": "Porcentaje de equipos básicos de salud contratados completos", "num": "Equipos básicos de salud contratados con conformación completa", "den": "Equipos básicos de salud contratados", "form": "(Equipos contratados con conformación completa / equipos contratados) × 100", "unid": "%", "fuente": "Informe técnico D06 – SER124SREC (SI-APS / registros EBS)", "ayuda": "Para un solo equipo, reporte 1/1 si está completo y 0/1 si no."}, {"n": "D2", "comp": "Informe técnico D06", "ind": "Efectividad de las derivaciones al sistema de referencia y contrarreferencia", "num": "Personas canalizadas que fueron atendidas en los servicios de salud", "den": "Personas con canalización a servicios de salud", "form": "(Personas canalizadas atendidas / personas canalizadas) × 100", "unid": "%", "fuente": "Informe técnico D06 – SER124SREC (SI-APS / registros EBS)"}, {"n": "D3", "comp": "Informe técnico D06", "ind": "Efectividad en la gestión del aseguramiento en salud", "num": "Personas sin afiliación identificadas que lograron afiliación efectiva después de la gestión del EBS", "den": "Personas sin afiliación identificadas por el EBS", "form": "(Personas afiliadas tras la gestión / personas sin afiliación identificadas) × 100", "unid": "%", "fuente": "Informe técnico D06 – SER124SREC (SI-APS / registros EBS)"}, {"n": "D4", "comp": "Informe técnico D06", "ind": "Porcentaje de planes de cuidado primario implementados con personas", "num": "Planes de cuidado primario implementados con personas atendidas", "den": "Personas atendidas por el EBS", "form": "(Planes implementados con personas / personas atendidas) × 100", "unid": "%", "fuente": "Informe técnico D06 – SER124SREC (SI-APS / registros EBS)"}, {"n": "D5", "comp": "Informe técnico D06", "ind": "Porcentaje de planes de cuidado primario implementados con familias", "num": "Planes de cuidado primario implementados con familias atendidas", "den": "Familias atendidas por el EBS", "form": "(Planes implementados con familias / familias atendidas) × 100", "unid": "%", "fuente": "Informe técnico D06 – SER124SREC (SI-APS / registros EBS)"}, {"n": "D6", "comp": "Informe técnico D06", "ind": "Hogares atendidos registrados en SI-APS", "num": "Hogares atendidos con registro en SI-APS", "den": "Hogares atendidos por el EBS", "form": "(Hogares registrados en SI-APS / hogares atendidos) × 100", "unid": "%", "fuente": "Informe técnico D06 – SER124SREC (SI-APS / registros EBS)"}, {"n": "D7", "comp": "Informe técnico D06", "ind": "Personas atendidas registradas en SI-APS", "num": "Personas atendidas con registro en SI-APS", "den": "Personas atendidas por el EBS", "form": "(Personas registradas en SI-APS / personas atendidas) × 100", "unid": "%", "fuente": "Informe técnico D06 – SER124SREC (SI-APS / registros EBS)"}];
+const IND = [{"n": 1, "comp": "Poblacional", "ind": "Hogares atendidos por los Equipos Básicos de Salud", "num": "Hogares únicos con una atención EBS validada", "den": "No aplica", "form": "Conteo de hogares únicos", "unid": "Número", "fuente": "SI-APS"}, {"n": 2, "comp": "Poblacional", "ind": "Planes de Cuidado Primario formulados", "num": "Conteo de registros de Planes de Cuidado reportados, por Tipo Plan de Cuidado, Tipo de identificación y Número de identificación de persona a la cual se asocia la tecnología. (Puede haber varias tecnologías para una misma identificación para lo cual se contará todas como parte de un mismo plan de cuidado)", "den": "No aplica", "form": "Conteo de registros de Planes de Cuidado reportados únicos por número deidentificación y tipo de plan", "unid": "Número", "fuente": "Anexo técnico No.2"}, {"n": 3, "comp": "Poblacional", "ind": "Porcentaje de Planes de cuidado con seguimiento", "num": "Planes con sitio de atención diferente a En Sitio (Derivados) y con estado Servicio gestionado o Servicio ejecutado en RIPS", "den": "Conteo de Planes con sitio de atención diferente a En Sitio (Derivados)", "form": "(Número de Planes con sitio de atención Derivado a EAPB (2) o Derivado a ESE (3)) / Número de planes con Estado Servicio gestionado (2) o Servicio ejecutado en RIPS (4)) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 4, "comp": "Poblacional", "ind": "Porcentaje de Cumplimiento de acciones del plan de cuidado", "num": "Planes de cuidado con estado Servicio ejecutado en sitio o Servicio ejecutado en rips", "den": "Conteo de planes de cuidado", "form": "(Número de Planes de cuidado con estado Servicio ejecutado en sitio (3) o Servicio ejecutado en RIPS (4) / Número de planes de cuidado) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 5, "comp": "Poblacional", "ind": "Porcentaje de Necesidades identificadas con intervención", "num": "Planes de cuidado con estado Servicio gestionado, Servicio ejecutado en sitio o Servicio ejecutado en RIPS", "den": "Conteo de planes de cuidado", "form": "(Número de Planes de cuidado con estado Servicio gestionado (2), Servicio ejecutado en sitio (3) o Servicio ejecutado en RIPS (4) / Número de planes de cuidado) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 6, "comp": "Poblacional", "ind": "Porcentaje de Efectividad de las derivaciones realizadas por los EBS", "num": "Planes con sitio de atención Derivado a EAPB o Derivado a ESE y estado Servicio ejecutado en RIPS", "den": "Conteo de Planes con sitio de atención Derivado a EAPB o Derivado a ESE", "form": "(Número de Planes con sitio de atención Derivado a EAPB (2) o Derivado a ESE (3) y con estado Servicio ejecutado en RIPS (4) / Número de planes con con sitio de atención Derivado a EAPB (2) o Derivado a ESE (3)) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 7, "comp": "Gestión técnica", "ind": "Porcentaje de EBS conformados", "num": "EBS conformados válidos", "den": "EBS asignados", "form": "(EBS conformados válidos) / (EBS asignados) × 100", "unid": "%", "fuente": "SI-APS componente de gestión técnica (PISIS)"}, {"n": 8, "comp": "Gestión técnica", "ind": "Porcentaje de territorios con operación de EBS", "num": "Territorios distintos con EBS en operación", "den": "Territorios definidos para intervenir", "form": "(Territorios distintos con EBS en operación) / (Territorios definidos para intervenir) × 100", "unid": "%", "fuente": "SI-APS componente de gestión técnica (PISIS)"}, {"n": 11, "comp": "Cobertura y acceso", "ind": "Valoración Integral Primera Infancia", "num": "Personas únicas de 0–5 años con esquema de valoración integral cumplido", "den": "Personas de 0–5 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 0–5 años con esquema de valoración integral cumplido) / (Personas de 0–5 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO según Res. 202 de 2021"}, {"n": 12, "comp": "Cobertura y acceso", "ind": "Valoración Integral Infancia", "num": "Personas únicas de 6–11 años con esquema de valoración integral cumplido", "den": "Personas de 6–11 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 6–11 años con esquema de valoración integral cumplido) / (Personas de 6–11 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 13, "comp": "Cobertura y acceso", "ind": "Valoración Integral Adolescencia", "num": "Personas únicas de 12–17 años con esquema de valoración integral cumplido", "den": "Personas de 12–17 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 12–17 años con esquema de valoración integral cumplido) / (Personas de 12–17 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 14, "comp": "Cobertura y acceso", "ind": "Valoración Integral Juventud (18-28 a)", "num": "Personas únicas de 18–28 años con esquema de valoración integral cumplido", "den": "Personas de 18–28 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 18–28 años con esquema de valoración integral cumplido) / (Personas de 18–28 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 15, "comp": "Cobertura y acceso", "ind": "Valoración Integral Adultez (29-59 a)", "num": "Personas únicas de 29–59 años con esquema de valoración integral cumplido", "den": "Personas de 29–59 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 29–59 años con esquema de valoración integral cumplido) / (Personas de 29–59 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 16, "comp": "Cobertura y acceso", "ind": "Valoración Integral Vejez", "num": "Personas únicas de 60 años y más con esquema de valoración integral cumplido", "den": "Personas de 60 años y más a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 60 años y más con esquema de valoración integral cumplido) / (Personas de 60 años y más a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 17, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Primera Infancia", "num": "Personas únicas de 0–5 años con valoración de salud bucal efectuada", "den": "Personas de 0–5 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 0–5 años con valoración de salud bucal efectuada) / (Personas de 0–5 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 18, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Infancia", "num": "Personas únicas de 6–11 años con valoración de salud bucal efectuada", "den": "Personas de 6–11 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 6–11 años con valoración de salud bucal efectuada) / (Personas de 6–11 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 19, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Adolescencia", "num": "Personas únicas de 12–17 años con valoración de salud bucal efectuada", "den": "Personas de 12–17 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 12–17 años con valoración de salud bucal efectuada) / (Personas de 12–17 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 20, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Juventud", "num": "Personas únicas de 18–28 años con valoración de salud bucal efectuada", "den": "Personas de 18–28 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 18–28 años con valoración de salud bucal efectuada) / (Personas de 18–28 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 21, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Adultez", "num": "Personas únicas de 29–59 años con valoración de salud bucal efectuada", "den": "Personas de 29–59 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 29–59 años con valoración de salud bucal efectuada) / (Personas de 29–59 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 22, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Vejez", "num": "Personas únicas de 60 años y más con valoración de salud bucal efectuada", "den": "Personas de 60 años y más objeto de valoración bucal según ruta", "form": "(Personas únicas de 60 años y más con valoración de salud bucal efectuada) / (Personas de 60 años y más objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 23, "comp": "Cobertura y acceso", "ind": "Tamizaje Cáncer de Cuello Uterino", "num": "Mujeres únicas 25–65 con citología, ADN-VPH o inspección visual vigente según indicación", "den": "Mujeres 25–65 elegibles para esquema de tamización", "form": "(Mujeres únicas 25–65 con citología, ADN-VPH o inspección visual vigente según indicación) / (Mujeres 25–65 elegibles para esquema de tamización) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 24, "comp": "Cobertura y acceso", "ind": "Tamizaje Cáncer de Mama", "num": "Mujeres únicas 50–69 con mamografía de tamización válida en 24 meses", "den": "Mujeres 50–69 objeto de tamización", "form": "(Mujeres únicas 50–69 con mamografía de tamización válida en 24 meses) / (Mujeres 50–69 objeto de tamización) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 25, "comp": "Cobertura y acceso", "ind": "Tamizaje Cáncer de Colon y Recto", "num": "Personas únicas 50–75 años con prueba inmunoquímica o colonoscopia de tamización vigente", "den": "Personas elegibles de 50–75 años para tamización de cáncer colorrectal", "form": "(Personas únicas 50–75 años con prueba inmunoquímica o colonoscopia de tamización vigente) / (Personas elegibles de 50–75 años para tamización de cáncer colorrectal) × 100", "unid": "%", "fuente": "RIPS / registros de laboratorio y endoscopia"}, {"n": 26, "comp": "Cobertura y acceso", "ind": "Captación Temprana de Gestantes", "num": "Gestaciones únicas con primera consulta prenatal antes de 10 semanas", "den": "Gestaciones con primera consulta prenatal en la cohorte", "form": "(Gestaciones únicas con primera consulta prenatal antes de 10 semanas) / (Gestaciones con primera consulta prenatal en la cohorte) × 100", "unid": "%", "fuente": "PEDT / SISPRO según Res. 202 de 2021"}, {"n": 27, "comp": "Cobertura y acceso", "ind": "Gestantes Tamizaje VIH - Sífilis - Hep B", "num": "Gestaciones únicas con VIH, sífilis y hepatitis B documentados", "den": "Gestaciones elegibles para las tres pruebas", "form": "(Gestaciones únicas con VIH, sífilis y hepatitis B documentados) / (Gestaciones elegibles para las tres pruebas) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 28, "comp": "Cobertura y acceso", "ind": "Gestantes con consulta de nutrición", "num": "Gestaciones únicas con consulta de nutrición documentada", "den": "Gestaciones objeto de esa consulta en el periodo", "form": "(Gestaciones únicas con consulta de nutrición documentada) / (Gestaciones objeto de esa consulta en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica prenatal"}, {"n": 29, "comp": "Cobertura y acceso", "ind": "Gestantes con valoración de la salud bucal", "num": "Gestaciones únicas con valoración de salud bucal documentada", "den": "Gestaciones objeto de valoración bucal", "form": "(Gestaciones únicas con valoración de salud bucal documentada) / (Gestaciones objeto de valoración bucal) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 30, "comp": "Cobertura y acceso", "ind": "ControlPuerperio", "num": "Mujeres con control del puerperio realizado en la ventana definida", "den": "Mujeres con parto y egreso elegibles para seguimiento", "form": "(Mujeres con control del puerperio realizado en la ventana definida) / (Mujeres con parto y egreso elegibles para seguimiento) × 100", "unid": "%", "fuente": "Historia clínica / RIPS"}, {"n": 31, "comp": "Cobertura y acceso", "ind": "Control Recién Nacido", "num": "Recién nacidos únicos con atención de seguimiento válida", "den": "Recién nacidos vivos egresados elegibles para seguimiento", "form": "(Recién nacidos únicos con atención de seguimiento válida) / (Recién nacidos vivos egresados elegibles para seguimiento) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS / nacidos vivos"}, {"n": 32, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Primera Infancia sin intervalo", "num": "Niños únicos 0–5 con número de valoraciones requeridas por edad, ignorando intervalos", "den": "Niños 0–5 con esquema exigible al corte", "form": "(Niños únicos 0–5 con número de valoraciones requeridas por edad, ignorando intervalos) / (Niños 0–5 con esquema exigible al corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 33, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Primera Infancia 1 proc", "num": "Niños únicos 0–5 con una o más valoraciones integrales", "den": "Niños 0–5 objeto de valoración", "form": "(Niños únicos 0–5 con una o más valoraciones integrales) / (Niños 0–5 objeto de valoración) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 34, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Juventud (18-23 a)", "num": "Personas únicas de 18–23 años con valoración integral pertinente registrada", "den": "Personas de 18–23 años objeto de valoración en el periodo", "form": "(Personas únicas de 18–23 años con valoración integral pertinente registrada) / (Personas de 18–23 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 35, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Juventud (24-28 a)", "num": "Personas únicas de 24–28 años con valoración integral pertinente registrada", "den": "Personas de 24–28 años objeto de valoración en el periodo", "form": "(Personas únicas de 24–28 años con valoración integral pertinente registrada) / (Personas de 24–28 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 36, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Adultez (29-44 a)", "num": "Personas únicas de 29–44 años con valoración integral pertinente registrada", "den": "Personas de 29–44 años objeto de valoración en el periodo", "form": "(Personas únicas de 29–44 años con valoración integral pertinente registrada) / (Personas de 29–44 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 37, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Adultez (45-59 a)", "num": "Personas únicas de 45–59 años con valoración integral pertinente registrada", "den": "Personas de 45–59 años objeto de valoración en el periodo", "form": "(Personas únicas de 45–59 años con valoración integral pertinente registrada) / (Personas de 45–59 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 38, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Primera Infancia", "num": "Personas únicas de 0–5 años con prueba de agudeza visual documentada y válida", "den": "Personas de 0–5 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 0–5 años con prueba de agudeza visual documentada y válida) / (Personas de 0–5 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 39, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Infancia", "num": "Personas únicas de 6–11 años con prueba de agudeza visual documentada y válida", "den": "Personas de 6–11 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 6–11 años con prueba de agudeza visual documentada y válida) / (Personas de 6–11 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 40, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Adolescencia", "num": "Personas únicas de 12–17 años con prueba de agudeza visual documentada y válida", "den": "Personas de 12–17 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 12–17 años con prueba de agudeza visual documentada y válida) / (Personas de 12–17 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 41, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Juventud", "num": "Personas únicas de 18–28 años con prueba de agudeza visual documentada y válida", "den": "Personas de 18–28 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 18–28 años con prueba de agudeza visual documentada y válida) / (Personas de 18–28 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 42, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Adultez", "num": "Personas únicas de 29–59 años con prueba de agudeza visual documentada y válida", "den": "Personas de 29–59 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 29–59 años con prueba de agudeza visual documentada y válida) / (Personas de 29–59 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 43, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Vejez", "num": "Personas únicas de 60 años y más con prueba de agudeza visual documentada y válida", "den": "Personas de 60 años y más con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 60 años y más con prueba de agudeza visual documentada y válida) / (Personas de 60 años y más con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 44, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Cáncer de Próstata", "num": "Hombres únicos elegibles con PSA y tacto rectal pertinentes realizados", "den": "Hombres elegibles para tamización prostática", "form": "(Hombres únicos elegibles con PSA y tacto rectal pertinentes realizados) / (Hombres elegibles para tamización prostática) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 45, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Primera Infancia", "num": "Personas únicas de 0–5 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 0–5 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 0–5 años con profilaxis o control de placa pertinente realizado) / (Personas de 0–5 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 46, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Infancia", "num": "Personas únicas de 6–11 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 6–11 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 6–11 años con profilaxis o control de placa pertinente realizado) / (Personas de 6–11 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 47, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Adolescencia", "num": "Personas únicas de 12–17 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 12–17 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 12–17 años con profilaxis o control de placa pertinente realizado) / (Personas de 12–17 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 48, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Juventud", "num": "Personas únicas de 18–28 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 18–28 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 18–28 años con profilaxis o control de placa pertinente realizado) / (Personas de 18–28 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 49, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Adultez", "num": "Personas únicas de 29–59 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 29–59 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 29–59 años con profilaxis o control de placa pertinente realizado) / (Personas de 29–59 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 50, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Vejez", "num": "Personas únicas de 60 años y más con profilaxis o control de placa pertinente realizado", "den": "Personas de 60 años y más elegibles para el procedimiento en el corte", "form": "(Personas únicas de 60 años y más con profilaxis o control de placa pertinente realizado) / (Personas de 60 años y más elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 51, "comp": "Cobertura y acceso-Adic", "ind": "Aplicación Barniz de Fluor Primera Infancia", "num": "Personas únicas de 0–5 años con barniz de flúor aplicado y registrado", "den": "Personas de 0–5 años elegibles para la intervención según edad, riesgo y dentición", "form": "(Personas únicas de 0–5 años con barniz de flúor aplicado y registrado) / (Personas de 0–5 años elegibles para la intervención según edad, riesgo y dentición) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 52, "comp": "Cobertura y acceso-Adic", "ind": "Aplicación Barniz de Fluor Infancia", "num": "Personas únicas de 6–11 años con barniz de flúor aplicado y registrado", "den": "Personas de 6–11 años elegibles para la intervención según edad, riesgo y dentición", "form": "(Personas únicas de 6–11 años con barniz de flúor aplicado y registrado) / (Personas de 6–11 años elegibles para la intervención según edad, riesgo y dentición) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 53, "comp": "Cobertura y acceso-Adic", "ind": "Aplicación Barniz de Fluor Adolescencia", "num": "Personas únicas de 12–17 años con barniz de flúor aplicado y registrado", "den": "Personas de 12–17 años elegibles para la intervención según edad, riesgo y dentición", "form": "(Personas únicas de 12–17 años con barniz de flúor aplicado y registrado) / (Personas de 12–17 años elegibles para la intervención según edad, riesgo y dentición) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 54, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Motricidad Gruesa", "num": "Niños únicos con clasificación «desarrollo esperado» en motricidad gruesa", "den": "Niños únicos con resultado válido de EAD-3 en motricidad gruesa", "form": "(Niños únicos con clasificación «desarrollo esperado» en motricidad gruesa) / (Niños únicos con resultado válido de EAD-3 en motricidad gruesa) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 55, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Motricidad Finoadaptativa", "num": "Niños únicos con clasificación «desarrollo esperado» en motricidad finoadaptativa", "den": "Niños únicos con resultado válido de EAD-3 en motricidad finoadaptativa", "form": "(Niños únicos con clasificación «desarrollo esperado» en motricidad finoadaptativa) / (Niños únicos con resultado válido de EAD-3 en motricidad finoadaptativa) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 56, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Personal Social", "num": "Niños únicos con clasificación «desarrollo esperado» en personal-social", "den": "Niños únicos con resultado válido de EAD-3 en personal-social", "form": "(Niños únicos con clasificación «desarrollo esperado» en personal-social) / (Niños únicos con resultado válido de EAD-3 en personal-social) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 57, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Audición y Lenguaje", "num": "Niños únicos con clasificación «desarrollo esperado» en audición y lenguaje", "den": "Niños únicos con resultado válido de EAD-3 en audición y lenguaje", "form": "(Niños únicos con clasificación «desarrollo esperado» en audición y lenguaje) / (Niños únicos con resultado válido de EAD-3 en audición y lenguaje) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 58, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes Tamizaje VIH", "num": "Gestaciones únicas elegibles con prueba de VIH realizada y documentada", "den": "Gestaciones elegibles para tamizaje de VIH", "form": "(Gestaciones únicas elegibles con prueba de VIH realizada y documentada) / (Gestaciones elegibles para tamizaje de VIH) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 59, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes Tamizaje Sífilis", "num": "Gestaciones únicas elegibles con prueba de sífilis realizada y documentada", "den": "Gestaciones elegibles para tamizaje de sífilis", "form": "(Gestaciones únicas elegibles con prueba de sífilis realizada y documentada) / (Gestaciones elegibles para tamizaje de sífilis) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 60, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes Tamizaje Hep B", "num": "Gestaciones únicas elegibles con prueba de hepatitis B realizada y documentada", "den": "Gestaciones elegibles para tamizaje de hepatitis B", "form": "(Gestaciones únicas elegibles con prueba de hepatitis B realizada y documentada) / (Gestaciones elegibles para tamizaje de hepatitis B) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 61, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes con sumimistro de micronutrientes", "num": "Gestaciones únicas con suministro efectivo documentado según indicación", "den": "Gestaciones con suplemento indicado según edad gestacional y condición clínica", "form": "(Gestaciones únicas con suministro efectivo documentado según indicación) / (Gestaciones con suplemento indicado según edad gestacional y condición clínica) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 62, "comp": "Cobertura y acceso-Adic", "ind": "AnticoncepciónPostParto", "num": "Mujeres elegibles con provisión efectiva de método antes del egreso", "den": "Mujeres posparto elegibles que egresaron de la institución", "form": "(Mujeres elegibles con provisión efectiva de método antes del egreso) / (Mujeres posparto elegibles que egresaron de la institución) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 63, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Hipotiroidismo", "num": "Recién nacidos únicos con tamizaje de hipotiroidismo congénito realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de hipotiroidismo congénito realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}, {"n": 64, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Cardiopatía Congénita", "num": "Recién nacidos únicos con tamizaje de cardiopatía congénita realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de cardiopatía congénita realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}, {"n": 65, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Auditivo Neonatal", "num": "Recién nacidos únicos con tamizaje de audición neonatal realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de audición neonatal realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}, {"n": 66, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Visual Neonatal", "num": "Recién nacidos únicos con tamizaje de salud visual neonatal realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de salud visual neonatal realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}];
+IND.push(...D06);
+const MUNICIPIOS = ["Ábrego","El Carmen","Convención","Teorama"];
+const RES_DEF = ["0272-2026","0800-2026","0212-2025"];
+const TIMEOUT_MS = 10000;
+
+const $ = (s) => document.querySelector(s);
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  if (props) for (const k in props){
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.slice(0,2) === 'on') e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()){ if (c == null || c === false) continue; e.append(c); }
+  return e;
+}
+const isObl = (n) => true; // todos los indicadores son obligatorios
+const OBL = IND.filter(i => isObl(i.n));
+const isNum = (i) => i.unid === 'Número';
+const compLabel = (i) => i.comp === 'Cobertura y acceso-Adic' ? 'Cobertura y acceso — complementarios' : i.comp;
+
+function defaultEquipos(){
+  const a = [];
+  for (let k = 1; k <= 17; k++){ const id = 'EBS' + String(k).padStart(2,'0'); a.push({id, nombre: 'EBS ' + String(k).padStart(2,'0'), municipio: ''}); }
+  return a;
+}
+
+// ---- estado
+let db = null, user = null, dl = null, uid = null, canCfg = false;
+let cfg = { equipos: defaultEquipos(), resoluciones: RES_DEF.slice() };
+let reports = new Map();
+let dirty = false, busy = false, loadedStamp = '', loadedKey = '';
+let gotReports = false, loadTimer = null, cfgDirty = false;
+let cfgDraft = null;
+const els = {};
+const nameCache = {};
+
+// ---- utilidades
+function fmtInt(n){ return n == null ? '—' : Number(n).toLocaleString('es-CO'); }
+function fmtPct(num, den){
+  if (num == null || den == null || den === 0) return '—';
+  return (num / den * 100).toFixed(1).replace('.', ',') + ' %';
+}
+function pctRaw(num, den){ return (num / den * 100).toFixed(1).replace('.', ','); }
+function fmtFecha(iso){
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return d.toLocaleString('es-CO', {dateStyle:'medium', timeStyle:'short'});
+}
+function prevMonth(){
+  const d = new Date(); let y = d.getFullYear(), m = d.getMonth();
+  if (m === 0){ y -= 1; m = 12; }
+  return y + '-' + String(m).padStart(2,'0');
+}
+function parseNum(s){
+  const t = String(s).replace(/[^\d]/g, '');
+  return t === '' ? null : parseInt(t, 10);
+}
+function setStatus(el, msg, kind){ el.textContent = msg || ''; el.className = 'status' + (kind ? ' ' + kind : ''); }
+const statusRep = (m,k) => setStatus($('#status'), m, k);
+function warnOf(i, v){
+  if (isNum(i) || !v || v.num == null || v.den == null) return '';
+  if (v.den === 0 && v.num > 0) return 'Con denominador 0 el numerador debe ser 0';
+  if (v.num > v.den) return 'El numerador no puede superar el denominador';
+  return '';
+}
+const completo = (i, v) => !!v && v.num != null && (isNum(i) || v.den != null);
+function pctComplete(rep){
+  if (!rep || !rep.vals) return 0;
+  return OBL.filter(i => completo(i, rep.vals[i.n])).length;
+}
+function equipoNombre(id){
+  const e = cfg.equipos.find(x => x.id === id);
+  return e ? e.nombre : id;
+}
+function reportKey(res, ebs, corte){ return res + '_' + ebs + '_' + corte; }
+function dataOf(d){ return typeof d.data === 'function' ? d.data() : d.data; }
+function toDocs(snap){
+  if (!snap) return [];
+  if (snap.docs) return Array.from(snap.docs);
+  const a = [];
+  if (typeof snap.forEach === 'function') snap.forEach(d => a.push(d));
+  else if (typeof snap[Symbol.iterator] === 'function') for (const d of snap) a.push(d);
+  return a;
+}
+
+// ---- formulario de indicadores
+function buildForm(){
+  const cont = $('#lista');
+  cont.textContent = '';
+  const grupos = ['Poblacional', 'Gestión técnica', 'Cobertura y acceso', 'Cobertura y acceso-Adic', 'Informe técnico D06'];
+  for (const g of grupos){
+    const items = IND.filter(i => i.comp === g);
+    if (!items.length) continue;
+    cont.append(h('div', {class:'grp'}, h('h2', {text: g === 'Informe técnico D06' ? 'Informe técnico D06 (tablas 3.6.1 a 3.6.3)' : g === 'Cobertura y acceso-Adic' ? 'Cobertura y acceso — complementarios' : g}),
+      g === 'Informe técnico D06' ? h('p', {class:'small', text:'Estos datos alimentan el informe técnico D06 que se carga en PISIS; repórtelos con la misma fuente del mes de corte.'}) : null));
+    for (const i of items) cont.append(buildCard(i));
+  }
+}
+function buildCard(i){
+  const n = i.n;
+  const e = els[n] = {};
+  e.num = h('input', {id:'num-'+n, type:'text', inputmode:'numeric', min:'0', class:'num', autocomplete:'off'});
+  e.den = isNum(i) ? null : h('input', {id:'den-'+n, type:'text', inputmode:'numeric', min:'0', class:'num', autocomplete:'off'});
+  e.obs = h('input', {id:'obs-'+n, type:'text', maxlength:'300', autocomplete:'off'});
+  e.res = h('div', {class:'res', 'aria-live':'off'}, '—');
+  e.warn = h('p', {class:'warn', hidden:true, id:'warn-'+n, 'aria-live':'polite'});
+  const body = [
+    h('h3', null, h('span', {class:'n', text:n + '.'}), i.ind),
+    h('p', {class:'small'}, h('b', {text:'Numerador: '}), i.num || '')
+  ];
+  if (!isNum(i)) body.push(h('p', {class:'small'}, h('b', {text:'Denominador: '}), i.den || ''));
+  if (i.fuente) body.push(h('p', {class:'small'}, h('b', {text:'Fuente: '}), i.fuente));
+  if (i.ayuda) body.push(h('p', {class:'small', text:i.ayuda}));
+  const grid = h('div', {class:'grid' + (isNum(i) ? ' one' : '')},
+    h('div', {class:'field', style:'margin:0'}, h('label', {for:'num-'+n, text:'Numerador'}), e.num),
+    e.den ? h('div', {class:'field', style:'margin:0'}, h('label', {for:'den-'+n, text:'Denominador'}), e.den) : null,
+    h('div', {class:'field', style:'margin:0'}, h('span', {class:'lbl', text: isNum(i) ? 'Total' : 'Resultado'}), e.res),
+    h('div', {class:'field full', style:'margin:0'}, h('label', {for:'obs-'+n, text:'Observación / fuente'}), e.obs)
+  );
+  e.card = h('div', {class:'card', id:'card-'+n}, body, grid, e.warn);
+  const onIn = () => {
+    for (const x of [e.num, e.den]) if (x){ const c = x.value.replace(/[^\d]/g, ''); if (c !== x.value) x.value = c; }
+    dirty = true; updateCard(i); updateProgress();
+  };
+  e.num.addEventListener('input', onIn);
+  if (e.den) e.den.addEventListener('input', onIn);
+  e.obs.addEventListener('input', () => { dirty = true; });
+  return e.card;
+}
+function cardVal(i){
+  const e = els[i.n];
+  return { num: parseNum(e.num.value), den: e.den ? parseNum(e.den.value) : null, obs: e.obs.value.trim() };
+}
+function updateCard(i){
+  const e = els[i.n], v = cardVal(i);
+  e.res.textContent = isNum(i) ? fmtInt(v.num) : fmtPct(v.num, v.den);
+  const w = warnOf(i, v);
+  e.warn.textContent = w; e.warn.hidden = !w;
+  e.card.classList.toggle('bad', !!w);
+  e.num.setAttribute('aria-invalid', w ? 'true' : 'false');
+  if (w) e.num.setAttribute('aria-describedby', 'warn-' + i.n); else e.num.removeAttribute('aria-describedby');
+}
+function updateProgress(){
+  const done = OBL.filter(i => completo(i, cardVal(i))).length;
+  $('#prog-txt').textContent = done + ' de ' + OBL.length + ' obligatorios completos';
+  const b = $('#prog-bar');
+  b.setAttribute('aria-valuemax', OBL.length); b.setAttribute('aria-valuenow', done);
+  $('#prog-fill').style.width = (OBL.length ? done / OBL.length * 100 : 0) + '%';
+}
+function fillForm(vals){
+  vals = vals || {};
+  for (const i of IND){
+    const v = vals[i.n] || {}, e = els[i.n];
+    e.num.value = v.num == null ? '' : v.num;
+    if (e.den) e.den.value = v.den == null ? '' : v.den;
+    e.obs.value = v.obs || '';
+    updateCard(i);
+  }
+  updateProgress();
+  dirty = false;
+}
+function readVals(){
+  const out = {};
+  for (const i of IND){
+    const v = cardVal(i);
+    if (v.num != null || v.den != null || v.obs) out[i.n] = { num: v.num, den: v.den, obs: v.obs };
+  }
+  return out;
+}
+function sigOf(o){
+  const vals = o.vals || {};
+  const ks = Object.keys(vals).sort((a,b) => String(a).localeCompare(String(b), 'en', {numeric:true}));
+  const vs = ks.filter(k => { const v = vals[k]; return v && (v.num != null || v.den != null || v.obs); })
+    .map(k => [k, vals[k].num == null ? null : vals[k].num, vals[k].den == null ? null : vals[k].den, vals[k].obs || '']);
+  return JSON.stringify([o.res, o.ebs, o.corte, o.jefe || '', o.estado, vs]);
+}
+
+// ---- selects
+function optsEquipo(e){ return e.nombre + (e.municipio ? ' — ' + e.municipio : ''); }
+function fillSelect(sel, items, keep, placeholder){
+  const prev = keep === undefined ? sel.value : keep;
+  sel.textContent = '';
+  if (placeholder) sel.append(h('option', {value:'', text:placeholder}));
+  for (const it of items) sel.append(h('option', {value:it.v, text:it.t}));
+  sel.value = items.some(it => it.v === prev) ? prev : '';
+}
+function renderSelects(){
+  const resItems = cfg.resoluciones.map(r => ({v:r, t:r}));
+  fillSelect($('#sel-res'), resItems, undefined, 'Seleccione resolución');
+  fillSelect($('#sel-ebs'), cfg.equipos.map(e => ({v:e.id, t:optsEquipo(e)})), undefined, 'Seleccione equipo');
+  const cr = $('#c-res'), prev = cr.value;
+  fillSelect(cr, resItems, prev || (resItems[0] && resItems[0].v));
+  if (!cr.value && resItems[0]) cr.value = resItems[0].v;
+  xFillSelects();
+}
+function selKey(){
+  const res = $('#sel-res').value, ebs = $('#sel-ebs').value, corte = $('#inp-corte').value;
+  return res && ebs && /^\d{4}-\d{2}$/.test(corte) ? reportKey(res, ebs, corte) : null;
+}
+async function nombreAutor(id){
+  if (!id || !user || typeof user.profiles !== 'function') return '';
+  if (nameCache[id] !== undefined) return nameCache[id];
+  try { const ps = await user.profiles([id]); nameCache[id] = (ps && ps[id] && ps[id].name) || ''; }
+  catch (e) { nameCache[id] = ''; }
+  return nameCache[id];
+}
+async function updateInfo(){
+  const key = selKey(), el = $('#rep-info');
+  if (!key){ el.textContent = 'Elija resolución, equipo y corte para cargar o iniciar un reporte.'; return; }
+  const r = reports.get(key);
+  if (!r){ el.textContent = 'Reporte nuevo: todavía no hay datos guardados para esta combinación.'; return; }
+  let t = 'Estado: ' + (r.estado === 'enviado' ? 'Enviado' : 'Borrador') + ' · Última actualización: ' + (fmtFecha(r.actualizado) || 'sin fecha');
+  el.textContent = t;
+  const a = await nombreAutor(r.autor);
+  if (a && selKey() === key && reports.get(key) === r) el.textContent = t + ' · Guardó: ' + a;
+}
+function loadCurrent(){
+  const key = selKey();
+  if (key) { const r = reports.get(key); fillForm(r ? r.vals : null); loadedStamp = r ? (r.actualizado || '') : ''; if (r && r.jefe) $('#inp-jefe').value = r.jefe; }
+  else { fillForm(null); loadedStamp = ''; }
+  loadedKey = key || '';
+  updateInfo();
+}
+function onSelChange(){
+  if (dirty) statusRep('Se descartaron los cambios sin guardar del reporte anterior.', '');
+  else statusRep('', '');
+  loadCurrent();
+}
+
+// ---- guardar / enviar
+function focusEl(el){
+  const d = el.closest('details');
+  if (d) d.open = true;
+  el.focus();
+  if (el.scrollIntoView) el.scrollIntoView({block:'center'});
+}
+async function guardar(destino){
+  if (busy) return;
+  const key = selKey();
+  if (!key){
+    statusRep('Elija resolución, equipo y corte antes de guardar.', 'err');
+    const first = !$('#sel-res').value ? '#sel-res' : !$('#sel-ebs').value ? '#sel-ebs' : '#inp-corte';
+    $(first).focus(); return;
+  }
+  const res = $('#sel-res').value, ebs = $('#sel-ebs').value, corte = $('#inp-corte').value;
+  const jefe = $('#inp-jefe').value.trim();
+  const vals = readVals();
+  if (destino === 'enviado'){
+    if (!jefe){ statusRep('Escriba el nombre del jefe del equipo para enviar.', 'err'); $('#inp-jefe').focus(); return; }
+    const falta = OBL.find(i => !completo(i, cardVal(i)));
+    if (falta){
+      statusRep('Faltan indicadores obligatorios. Complete el indicador ' + falta.n + '.', 'err');
+      focusEl(isNum(falta) || els[falta.n].num.value === '' ? els[falta.n].num : els[falta.n].den); return;
+    }
+    const mal = IND.find(i => warnOf(i, cardVal(i)));
+    if (mal){
+      statusRep('Corrija el aviso del indicador ' + mal.n + ' antes de enviar.', 'err');
+      focusEl(els[mal.n].num); return;
+    }
+  }
+  const eq = cfg.equipos.find(x => x.id === ebs);
+  const prev = reports.get(key);
+  const data = { res, ebs, municipio: eq ? eq.municipio : '', corte, jefe, autor: uid || null, estado: destino, vals, actualizado: new Date().toISOString() };
+  if (prev && sigOf(prev) === sigOf(data)){ statusRep('No hay cambios que guardar.', 'ok'); return; }
+  const reenvio = destino === 'enviado' && prev && prev.estado === 'enviado';
+  busy = true; setBtns();
+  statusRep('Guardando…', '');
+  try {
+    if (db){ await db.doc('reportes/' + key).set(data); }
+    reports.set(key, data);
+    dirty = false; loadedStamp = data.actualizado;
+    const hora = fmtFecha(data.actualizado);
+    if (!db) statusRep('Sin conexión con el servidor: el reporte quedó solo en esta ventana y no se guardó.', 'err');
+    else if (destino === 'enviado') statusRep((reenvio ? 'Reenviado' : 'Reporte enviado') + ' · ' + hora, 'ok');
+    else if (prev && prev.estado === 'enviado') statusRep('Guardado como borrador · ' + hora + '. Ya no cuenta en el consolidado hasta que lo reenvíe.', 'ok');
+    else statusRep('Borrador guardado · ' + hora, 'ok');
+    updateInfo(); renderConsolidado();
+  } catch (err) {
+    statusRep('No se pudo guardar: ' + ((err && err.message) || err || 'error desconocido'), 'err');
+  } finally { busy = false; setBtns(); }
+}
+function setBtns(){ $('#btn-borrador').disabled = busy; $('#btn-enviar').disabled = busy; }
+
+// ---- consolidado
+function consolidar(res, corte, incl){
+  const order = cfg.equipos.map(e => e.id);
+  const reps = [...reports.values()].filter(r => r.res === res && r.corte === corte && (r.estado === 'enviado' || (incl && r.estado === 'borrador')))
+    .sort((a,b) => (order.indexOf(a.ebs) + 1 || 999) - (order.indexOf(b.ebs) + 1 || 999));
+  const rows = IND.map(i => {
+    let sn = 0, sd = 0, k = 0;
+    for (const r of reps){
+      const v = r.vals && r.vals[i.n];
+      if (!v || v.num == null) continue;
+      if (isNum(i)){ sn += v.num; k++; }
+      else if (v.den != null){ sn += v.num; sd += v.den; k++; }
+    }
+    return { i, sn, sd, k };
+  });
+  return { reps, rows };
+}
+function resultTxt(row){
+  if (!row.k) return '—';
+  return isNum(row.i) ? fmtInt(row.sn) : fmtPct(row.sn, row.sd);
+}
+function badge(estado){
+  const m = { enviado:['Enviado','b-enviado'], borrador:['Borrador','b-borrador'] }[estado] || ['Sin reporte','b-sin'];
+  return h('span', {class:'badge ' + m[1], text:m[0]});
+}
+function td(label, content, cls){ return h('td', {'data-label':label, class:cls || null}, content); }
+function renderConsolidado(){
+  if (!$('#c-res')) return;
+  const res = $('#c-res').value, corte = $('#c-corte').value, incl = $('#c-borr').checked;
+  const tb = $('#t-cumpl tbody'); tb.textContent = '';
+  const ti = $('#t-ind tbody'); ti.textContent = '';
+  const mat = $('#t-mat'); mat.textContent = '';
+  if (!res || !/^\d{4}-\d{2}$/.test(corte)){ $('#c-vacio').hidden = false; return; }
+  let hayReporte = false;
+  for (const e of cfg.equipos){
+    const r = reports.get(reportKey(res, e.id, corte));
+    if (r) hayReporte = true;
+    tb.append(h('tr', null,
+      td('Equipo', e.nombre), td('Municipio', e.municipio || '—'), td('Jefe', r && r.jefe ? r.jefe : '—'),
+      td('Estado', badge(r ? r.estado : '')),
+      td('Obligatorios completos', r ? pctComplete(r) + ' de ' + OBL.length + ' (' + Math.round(pctComplete(r) / OBL.length * 100) + ' %)' : '—', 'r'),
+      td('Fecha', r ? fmtFecha(r.actualizado) : '—')));
+  }
+  $('#c-vacio').hidden = hayReporte;
+  const { reps, rows } = consolidar(res, corte, incl);
+  for (const row of rows){
+    const i = row.i;
+    ti.append(h('tr', null,
+      h('td', {class:'r', text:i.n}), h('td', {text:compLabel(i)}), h('td', {text:i.ind}),
+      h('td', {class:'r', text: row.k ? fmtInt(row.sn) : '—'}),
+      h('td', {class:'r', text: isNum(i) ? 'No aplica' : (row.k ? fmtInt(row.sd) : '—')}),
+      h('td', {class:'r', text: resultTxt(row)}),
+      h('td', {class:'r', text: String(row.k)})));
+  }
+  if (reps.length){
+    const head = h('tr', null, h('th', {class:'r', text:'N.º'}), h('th', {text:'Indicador'}), reps.map(r => h('th', {class:'r', text:equipoNombre(r.ebs)})));
+    const body = IND.map(i => h('tr', null, h('td', {class:'r', text:i.n}), h('td', {text:i.ind}),
+      reps.map(r => { const v = r.vals && r.vals[i.n]; let t = '—';
+        if (v && v.num != null) t = isNum(i) ? fmtInt(v.num) : fmtPct(v.num, v.den);
+        return h('td', {class:'r', text:t}); })));
+    mat.append(h('table', null, h('thead', null, head), h('tbody', null, body)));
+  } else mat.append(h('p', {class:'small', style:'padding:12px 16px', text:'No hay reportes que mostrar para este corte.'}));
+  $('#b-copy').disabled = $('#b-desc').disabled = !reps.length;
+}
+function cft(x){ // texto
+  if (x == null) return '';
+  let s = String(x);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  if (/[;"\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+  return s;
+}
+const cfn = (x) => x == null ? '' : String(x).replace('.', ',');
+function buildCsv(res, corte, incl){
+  const { reps, rows } = consolidar(res, corte, incl);
+  const L = [];
+  L.push(['resolucion','corte','n','componente','indicador','numerador','denominador','resultado','equipos_reportaron'].join(';'));
+  for (const row of rows){
+    const i = row.i;
+    const resu = !row.k ? '' : isNum(i) ? row.sn : (row.sd > 0 ? pctRaw(row.sn, row.sd) : '');
+    L.push([cft(res), cft(corte), i.n, cft(compLabel(i)), cft(i.ind), row.k ? cfn(row.sn) : '', isNum(i) ? '' : (row.k ? cfn(row.sd) : ''), cfn(resu), row.k].join(';'));
+  }
+  L.push('');
+  L.push(['resolucion','corte','equipo','municipio','jefe','estado','n','indicador','numerador','denominador','resultado','observacion'].join(';'));
+  for (const r of reps){
+    for (const i of IND){
+      const v = r.vals && r.vals[i.n];
+      if (!v || (v.num == null && v.den == null && !v.obs)) continue;
+      const resu = (v.num != null && (isNum(i) || (v.den != null && v.den > 0))) ? (isNum(i) ? v.num : pctRaw(v.num, v.den)) : '';
+      L.push([cft(res), cft(corte), cft(equipoNombre(r.ebs)), cft(r.municipio), cft(r.jefe), cft(r.estado), i.n, cft(i.ind), cfn(v.num), cfn(v.den), cfn(resu), cft(v.obs)].join(';'));
+    }
+  }
+  return L.join('\r\n');
+}
+function csvArgs(){ return [$('#c-res').value, $('#c-corte').value, $('#c-borr').checked]; }
+async function descargar(){
+  const [res, corte, incl] = csvArgs();
+  if (!res || !corte){ setStatus($('#c-status'), 'Elija resolución y corte.', 'err'); return; }
+  try {
+    await dl.save({ filename: 'indicadores_EBS_' + res + '_' + corte + '.csv', data: '﻿' + buildCsv(res, corte, incl) });
+    setStatus($('#c-status'), 'Archivo enviado a descargas.', 'ok');
+  } catch (err) { setStatus($('#c-status'), 'No se pudo descargar: ' + ((err && err.message) || err), 'err'); }
+}
+async function copiar(){
+  const [res, corte, incl] = csvArgs();
+  if (!res || !corte){ setStatus($('#c-status'), 'Elija resolución y corte.', 'err'); return; }
+  try {
+    await navigator.clipboard.writeText(buildCsv(res, corte, incl));
+    setStatus($('#c-status'), 'CSV copiado al portapapeles.', 'ok');
+  } catch (err) { setStatus($('#c-status'), 'No se pudo copiar. Seleccione el contenido manualmente o use Descargar CSV.', 'err'); }
+}
+
+// ---- configuración
+function renderCfgPanel(){
+  if (!canCfg) return;
+  if (!cfgDraft) cfgDraft = { equipos: cfg.equipos.map(e => ({...e})), resoluciones: cfg.resoluciones.slice() };
+  const box = $('#cfg-equipos'); box.textContent = '';
+  cfgDraft.equipos.forEach((e, idx) => {
+    const nom = h('input', {type:'text', value:e.nombre, 'aria-label':'Nombre del equipo ' + e.id, maxlength:'60'});
+    nom.addEventListener('input', () => { e.nombre = nom.value; cfgDirty = true; });
+    const mun = h('select', {'aria-label':'Municipio de ' + e.id}, h('option', {value:'', text:'Sin municipio'}), MUNICIPIOS.map(m => h('option', {value:m, text:m})));
+    mun.value = e.municipio || '';
+    mun.addEventListener('change', () => { e.municipio = mun.value; cfgDirty = true; });
+    const del = h('button', {type:'button', class:'btn danger', 'aria-label':'Quitar ' + e.id, text:'Quitar'});
+    del.addEventListener('click', () => { cfgDraft.equipos.splice(idx, 1); cfgDirty = true; renderCfgPanel(); });
+    box.append(h('div', {class:'cfgrow'}, nom, mun, del));
+  });
+  $('#cfg-res').value = cfgDraft.resoluciones.join('\n');
+}
+function addEquipo(){
+  const used = new Set(cfgDraft.equipos.map(e => e.id));
+  let k = cfgDraft.equipos.length + 1, id;
+  do { id = 'EBS' + String(k).padStart(2,'0'); k++; } while (used.has(id));
+  cfgDraft.equipos.push({ id, nombre: id.replace('EBS', 'EBS '), municipio: '' });
+  cfgDirty = true; renderCfgPanel();
+}
+async function guardarCfg(){
+  const st = $('#cfg-status');
+  const equipos = cfgDraft.equipos.map(e => ({ id:e.id, nombre:(e.nombre || '').trim(), municipio:e.municipio || '' }));
+  if (!equipos.length){ setStatus(st, 'Debe haber al menos un equipo.', 'err'); return; }
+  if (equipos.some(e => !e.nombre)){ setStatus(st, 'Todos los equipos necesitan un nombre.', 'err'); return; }
+  const resoluciones = [...new Set($('#cfg-res').value.split('\n').map(s => s.trim()).filter(Boolean))];
+  if (!resoluciones.length){ setStatus(st, 'Agregue al menos una resolución.', 'err'); return; }
+  if (!db){ setStatus(st, 'La configuración se administra en la base de datos.', 'err'); return; }
+  setStatus(st, 'Guardando…', '');
+  try {
+    await db.doc('config/ebs').set({ equipos, resoluciones });
+    cfg = { equipos, resoluciones }; cfgDirty = false; cfgDraft = null;
+    renderSelects(); renderCfgPanel(); renderConsolidado();
+    setStatus(st, 'Configuración guardada.', 'ok');
+  } catch (err) { setStatus(st, 'No se pudo guardar: ' + ((err && err.message) || err), 'err'); }
+}
+
+// ---- Excel (carga masiva): funciones puras
+// ==== EXCEL-PURE:BEGIN
+const X_ALIAS = { res:['resolucion'], corte:['corteaaaamm','corte'], ebs:['idequipo','idebs'], jefe:['jefedelequipo','jefe'], n:['n','no','nro','numero'],
+  num:['numerador'], den:['denominador'], obs:['observacion','observaciones'] };
+const X_LABEL = { res:'Resolución', corte:'Corte (AAAA-MM)', ebs:'ID equipo', n:'N.º' };
+function normKey(s){ return String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+function xEmpty(v){ return v == null || String(v).trim() === ''; }
+function xPad(n){ return String(n).padStart(2, '0'); }
+function xFindCols(headers){
+  const col = {};
+  for (const hd of headers){
+    const k = normKey(hd);
+    for (const f in X_ALIAS) if (!col[f] && X_ALIAS[f].includes(k)) col[f] = hd;
+  }
+  return col;
+}
+function xCorte(v){
+  if (v == null) return null;
+  if (v instanceof Date) return isNaN(v) ? null : v.getUTCFullYear() + '-' + xPad(v.getUTCMonth() + 1);
+  const serial = (n) => { const d = new Date(Math.round((n - 25569) * 864e5)); return d.getUTCFullYear() + '-' + xPad(d.getUTCMonth() + 1); };
+  if (typeof v === 'number') return v >= 20000 && v <= 80000 ? serial(v) : null;
+  const s = String(v).trim();
+  if (/^\d{5}$/.test(s) && +s >= 20000 && +s <= 80000) return serial(+s);
+  const m = /^(\d{4})[-\/.](\d{1,2})(?:[-\/.]\d{1,2})?(?:[ T].*)?$/.exec(s);
+  if (m && +m[2] >= 1 && +m[2] <= 12) return m[1] + '-' + xPad(+m[2]);
+  return null;
+}
+function xCount(v){ // -> {v, err}
+  if (xEmpty(v)) return { v: null };
+  if (typeof v === 'number'){
+    if (!Number.isFinite(v) || v < 0 || !Number.isInteger(v)) return { err: 'debe ser un entero mayor o igual a 0 (se recibió ' + v + ')' };
+    return { v };
+  }
+  const s = String(v).trim();
+  if (/^\d+$/.test(s)) return { v: parseInt(s, 10) };
+  if (/^\d{1,3}([.,]\d{3})+$/.test(s)) return { v: parseInt(s.replace(/[.,]/g, ''), 10) };
+  return { err: 'debe ser un entero mayor o igual a 0 (se recibió "' + s.slice(0, 30) + '")' };
+}
+function xCell(v){ return xEmpty(v) ? '' : String(v).trim(); }
+function xParseRows(rows, ctx){
+  const errors = [], groups = new Map();
+  let filas = 0;
+  if (!rows || !rows.length) return { groups, errors: [{ row: 1, msg: 'La hoja no tiene filas de datos.' }], filas: 0, fatal: true };
+  const col = xFindCols(Object.keys(rows[0]));
+  const falta = ['res','corte','ebs','n'].filter(f => !col[f]);
+  if (falta.length) return { groups, errors: [{ row: 1, msg: 'Falta la columna: ' + falta.map(f => X_LABEL[f]).join(', ') + '.' }], filas: 0, fatal: true };
+  const indMap = new Map(ctx.ind.map(i => [String(i.n).toUpperCase(), i]));
+  rows.forEach((r, idx) => {
+    const row = idx + 2;
+    const g = (f) => col[f] ? r[col[f]] : null;
+    const vNum = g('num'), vDen = g('den'), vObs = g('obs'), vJefe = g('jefe');
+    if (![vNum, vDen, vObs, vJefe].some(x => !xEmpty(x))) return; // fila sin datos
+    filas++;
+    const errs = [];
+    const res = xCell(g('res'));
+    if (!res) errs.push('Resolución vacía'); else if (!ctx.cfg.resoluciones.includes(res)) errs.push('Resolución "' + res.slice(0, 30) + '" no está configurada');
+    const corte = xCorte(g('corte'));
+    if (!corte) errs.push('Corte inválido (use AAAA-MM)');
+    const idRaw = xCell(g('ebs'));
+    const eq = idRaw ? (ctx.cfg.equipos.find(e => e.id === idRaw) || ctx.cfg.equipos.find(e => e.id.toUpperCase() === idRaw.toUpperCase())) : null;
+    if (!idRaw) errs.push('ID de equipo vacío'); else if (!eq) errs.push('ID de equipo "' + idRaw.slice(0, 30) + '" no existe');
+    const nRaw = xCell(g('n'));
+    const ind = nRaw ? indMap.get(nRaw.toUpperCase()) : null;
+    if (!nRaw) errs.push('N.º vacío'); else if (!ind) errs.push('N.º "' + nRaw.slice(0, 30) + '" no existe');
+    const pn = xCount(vNum);
+    if (pn.err) errs.push('Numerador ' + pn.err);
+    const soloNum = !!ind && isNum(ind);
+    const pd = soloNum ? { v: null } : xCount(vDen);
+    if (pd.err) errs.push('Denominador ' + pd.err);
+    if (ind && !soloNum && pn.v != null && pd.v != null && pn.v > pd.v) errs.push('El numerador (' + pn.v + ') supera el denominador (' + pd.v + ')');
+    let grp = null;
+    if (res && corte && eq && ctx.cfg.resoluciones.includes(res)){
+      const key = reportKey(res, eq.id, corte);
+      grp = groups.get(key);
+      if (!grp){ grp = { key, res, ebs: eq.id, corte, jefe: '', cells: {}, filas: 0, errores: 0 }; groups.set(key, grp); }
+    }
+    if (errs.length){
+      errors.push({ row, msg: errs.join('; ') });
+      if (grp) grp.errores++;
+      return;
+    }
+    grp.filas++;
+    const jf = xCell(vJefe).slice(0, 120);
+    if (jf && !grp.jefe) grp.jefe = jf;
+    const c = {};
+    if (pn.v != null) c.num = pn.v;
+    if (pd.v != null) c.den = pd.v;
+    const ob = xCell(vObs).slice(0, 300);
+    if (ob) c.obs = ob;
+    if (Object.keys(c).length){ const k = String(ind.n); grp.cells[k] = Object.assign(grp.cells[k] || {}, c); }
+  });
+  for (const grp of groups.values()) grp.escribible = Object.keys(grp.cells).length > 0 || !!grp.jefe;
+  return { groups, errors, filas };
+}
+function xMerge(g, existing, ctx){
+  const vals = {};
+  if (existing && existing.vals) for (const k in existing.vals){
+    const v = existing.vals[k] || {};
+    vals[k] = { num: v.num == null ? null : v.num, den: v.den == null ? null : v.den, obs: v.obs || '' };
+  }
+  for (const k in g.cells){
+    const c = g.cells[k], v = vals[k] || (vals[k] = { num: null, den: null, obs: '' });
+    if (c.num !== undefined) v.num = c.num;
+    if (c.den !== undefined) v.den = c.den;
+    if (c.obs !== undefined) v.obs = c.obs;
+  }
+  const jefe = g.jefe || (existing && existing.jefe) || '';
+  const oblDone = OBL.filter(i => completo(i, vals[i.n])).length;
+  const avisos = IND.filter(i => warnOf(i, vals[i.n])).length;
+  let estado = 'borrador', nota = '';
+  if (ctx.enviar){
+    if (oblDone === OBL.length && !avisos && jefe) estado = 'enviado';
+    else nota = avisos ? 'Tiene avisos' : oblDone < OBL.length ? 'Obligatorios incompletos' : 'Falta el jefe del equipo';
+  }
+  const eq = ctx.cfg.equipos.find(e => e.id === g.ebs);
+  const doc = { res: g.res, ebs: g.ebs, municipio: eq ? eq.municipio : '', corte: g.corte, jefe, autor: ctx.uid || null, estado, vals, actualizado: ctx.now };
+  return { doc, oblDone, avisos, estado, nota };
+}
+let X_RANGOS = { '0272-2026': ['2026-07','2026-12'], '0212-2025': ['2025-05','2026-06'], '0800-2026': ['2026-12','2027-05'] };
+const X_MAX_MESES = 24;
+function xRangoDefault(res){
+  if (X_RANGOS[res]) return X_RANGOS[res].slice();
+  const m = /(\d{4})\s*$/.exec(String(res || '')) || /(\d{4})/.exec(String(res || ''));
+  const y = m ? m[1] : String(new Date().getFullYear());
+  return [y + '-01', y + '-12'];
+}
+function xMonths(desde, hasta){ // -> {meses} | {err}
+  const re = /^(\d{4})-(\d{2})$/;
+  const a = re.exec(desde || ''), b = re.exec(hasta || '');
+  if (!a || !b || +a[2] < 1 || +a[2] > 12 || +b[2] < 1 || +b[2] > 12) return { err: 'Elija los meses Desde y Hasta.' };
+  if (desde > hasta) return { err: 'El mes Desde no puede ser posterior al mes Hasta.' };
+  const meses = [];
+  let y = +a[1], m = +a[2];
+  while (y + '-' + xPad(m) <= hasta){
+    meses.push(y + '-' + xPad(m));
+    if (++m > 12){ m = 1; y++; }
+    if (meses.length > X_MAX_MESES) return { err: 'El rango no puede pasar de ' + X_MAX_MESES + ' meses.' };
+  }
+  return { meses };
+}
+function xColName(c){ let s = ''; for (c++; c > 0; c = Math.floor((c - 1) / 26)) s = String.fromCharCode(65 + (c - 1) % 26) + s; return s; }
+const xAddr = (r, c) => xColName(c) + (r + 1);
+const X_FIJAS = ['N.º','Componente','Indicador','Tipo (Número o %)','Obligatorio (Sí/No)','Fuente'];
+const X_HDR_ROW = 7; // fila (1-based) de encabezados de tabla
+function xBuildWorkbook(XL, o){
+  const ind = IND;
+  const meses = o.meses, e = o.equipo;
+  const wb = XL.utils.book_new();
+  const fecha = o.fecha || new Date().toISOString();
+  const ins = [
+    ['Plantilla de indicadores EBS — un equipo, todos los meses'], [],
+    ['Resolución', o.res], ['Equipo', e.nombre + ' (' + e.id + ')'], ['Meses', meses[0] + ' a ' + meses[meses.length - 1]], ['Generada', fecha], [],
+    ['Cómo diligenciar'],
+    ['1. En la hoja "Captura" hay una columna de Numerador, una de Denominador y una de Observación por cada mes.'],
+    ['2. Cada mes es el acumulado desde el inicio de operación del equipo hasta el último día de ese mes.'],
+    ['3. Escriba el nombre del jefe del equipo en la celda B5 de la hoja "Captura".'],
+    ['4. No cambie las filas 1 a 4, la columna A ni los encabezados de la fila 7.'],
+    ['5. Los indicadores de tipo "Número" llevan solo numerador; el denominador se ignora.'],
+    ['6. En los indicadores de tipo "%" el numerador no puede superar el denominador. Use números enteros sin decimales.'],
+    ['7. Puede cargar el mismo archivo varias veces durante la operación. Las celdas vacías no borran lo ya guardado.'],
+    ['8. Todos los indicadores son obligatorios (columna "Obligatorio" = Sí).'],
+    ['9. Fuentes de los datos: SI-APS, Anexo técnico No. 2, PEDT/SISPRO y RIPS (ver hoja "Indicadores").']
+  ];
+  const wsI = XL.utils.aoa_to_sheet(ins);
+  wsI['!cols'] = [{ wch: 120 }, { wch: 30 }];
+  XL.utils.book_append_sheet(wb, wsI, 'Instrucciones');
+  let jefe = '';
+  if (o.precargar && o.reports){
+    let best = '';
+    for (const r of o.reports.values()) if (r && r.res === o.res && r.ebs === e.id && r.jefe && String(r.corte || '') >= best){ best = String(r.corte || ''); jefe = r.jefe; }
+  }
+  const head = X_FIJAS.slice();
+  for (const m of meses) head.push(m + ' Numerador', m + ' Denominador', m + ' Observación');
+  const cap = [['Resolución', o.res], ['ID equipo', e.id], ['Equipo', e.nombre], ['Municipio', e.municipio || ''], ['Jefe del equipo', jefe || null], [], head];
+  for (const i of ind){
+    const row = [i.n, compLabel(i), i.ind, isNum(i) ? 'Número' : '%', 'Sí', i.fuente || ''];
+    for (const m of meses){
+      const rep = o.precargar && o.reports ? o.reports.get(reportKey(o.res, e.id, m)) : null;
+      const v = rep && rep.vals ? rep.vals[i.n] : null;
+      row.push(v && v.num != null ? v.num : null, !isNum(i) && v && v.den != null ? v.den : null, v && v.obs ? v.obs : null);
+    }
+    cap.push(row);
+  }
+  const wsC = XL.utils.aoa_to_sheet(cap);
+  const w = [14, 22, 48, 10, 10, 24];
+  for (let k = 0; k < meses.length; k++) w.push(14, 14, 30);
+  wsC['!cols'] = w.map(x => ({ wch: x }));
+  wsC['!autofilter'] = { ref: XL.utils.encode_range({ s: { r: X_HDR_ROW - 1, c: 0 }, e: { r: cap.length - 1, c: head.length - 1 } }) };
+  XL.utils.book_append_sheet(wb, wsC, 'Captura');
+  const ref = [['N.º','Componente','Indicador','Numerador','Denominador','Fórmula','Unidad','Fuente']];
+  for (const i of IND) ref.push([i.n, compLabel(i), i.ind, i.num || '', i.den || '', i.form || '', i.unid || '', i.fuente || '']);
+  const wsR = XL.utils.aoa_to_sheet(ref);
+  wsR['!cols'] = [6, 24, 48, 50, 40, 60, 10, 40].map(x => ({ wch: x }));
+  XL.utils.book_append_sheet(wb, wsR, 'Indicadores');
+  return wb;
+}
+// Formato ANCHO: aoa = hoja "Captura" como matriz (sheet_to_json con header:1)
+function xParseCaptura(aoa, ctx){
+  const errors = [], warnings = [], groups = new Map();
+  const fatal = (msg) => ({ groups, errors: [{ row: '—', msg }], warnings, filas: 0, fatal: true, wide: true });
+  const cell = (r, c) => (aoa[r] && aoa[r][c] != null) ? aoa[r][c] : null;
+  const res = xCell(cell(0, 1));
+  if (!res) return fatal('La resolución (celda B1) está vacía.');
+  if (!ctx.cfg.resoluciones.includes(res)) return fatal('La resolución "' + res.slice(0, 30) + '" (celda B1) no está configurada.');
+  const idRaw = xCell(cell(1, 1));
+  const eq = idRaw ? (ctx.cfg.equipos.find(e => e.id === idRaw) || ctx.cfg.equipos.find(e => e.id.toUpperCase() === idRaw.toUpperCase())) : null;
+  if (!eq) return fatal(idRaw ? 'El ID de equipo "' + idRaw.slice(0, 30) + '" (celda B2) no existe.' : 'El ID de equipo (celda B2) está vacío.');
+  const jefe = xCell(cell(4, 1)).slice(0, 120);
+  let hr = -1;
+  for (let r = 0; r < Math.min(15, aoa.length); r++) if (['n','no','nro'].includes(normKey(cell(r, 0)))){ hr = r; break; }
+  if (hr < 0) return fatal('No se encontró la fila de encabezados (columna A con "N.º") entre las filas 1 y 15.');
+  const head = aoa[hr] || [];
+  const cols = new Map(); // mes -> {num, den, obs}
+  for (let c = 1; c < head.length; c++){
+    if (xEmpty(head[c])) continue;
+    const m = /^(\d{4})(\d{2})(numerador|denominador|observacion|observaciones)$/.exec(normKey(head[c]));
+    if (m && +m[2] >= 1 && +m[2] <= 12){
+      const mes = m[1] + '-' + m[2], f = m[3] === 'numerador' ? 'num' : m[3] === 'denominador' ? 'den' : 'obs';
+      if (!cols.has(mes)) cols.set(mes, {});
+      if (cols.get(mes)[f] == null) cols.get(mes)[f] = c;
+    } else if (c >= 6) warnings.push('Encabezado no reconocido en ' + xAddr(hr, c) + ': "' + String(head[c]).slice(0, 40) + '". Se ignora esa columna.');
+  }
+  const meses = [...cols.keys()].sort();
+  if (!meses.length) return fatal('No se encontraron columnas de meses (por ejemplo "2026-07 Numerador").');
+  for (const mes of meses) if (cols.get(mes).num == null) warnings.push('El mes ' + mes + ' no tiene columna Numerador reconocida.');
+  for (const mes of meses){
+    const key = reportKey(res, eq.id, mes);
+    groups.set(key, { key, res, ebs: eq.id, corte: mes, jefe, cells: {}, filas: 0, errores: 0 });
+  }
+  const indMap = new Map(ctx.ind.map(i => [String(i.n).toUpperCase(), i]));
+  let filas = 0;
+  for (let r = hr + 1; r < aoa.length; r++){
+    const nRaw = xCell(cell(r, 0));
+    if (!nRaw) continue;
+    const ind = indMap.get(nRaw.toUpperCase());
+    if (!ind){
+      const algo = meses.some(mes => ['num','den','obs'].some(f => cols.get(mes)[f] != null && !xEmpty(cell(r, cols.get(mes)[f]))));
+      if (algo){ errors.push({ row: 'A' + (r + 1), msg: 'N.º "' + nRaw.slice(0, 30) + '" no existe; la fila no se carga' }); }
+      continue;
+    }
+    const soloNum = isNum(ind);
+    for (const mes of meses){
+      const cc = cols.get(mes), grp = groups.get(reportKey(res, eq.id, mes));
+      const vNum = cc.num != null ? cell(r, cc.num) : null, vDen = cc.den != null ? cell(r, cc.den) : null, vObs = cc.obs != null ? cell(r, cc.obs) : null;
+      if (![vNum, vDen, vObs].some(x => !xEmpty(x))) continue;
+      filas++;
+      const pn = xCount(vNum), pd = soloNum ? { v: null } : xCount(vDen);
+      let bad = false;
+      if (pn.err){ errors.push({ row: xAddr(r, cc.num), corte: mes, msg: 'Numerador: ' + pn.err }); bad = true; }
+      if (pd.err){ errors.push({ row: xAddr(r, cc.den), corte: mes, msg: 'Denominador: ' + pd.err }); bad = true; }
+      if (!bad && !soloNum && pn.v != null && pd.v != null && pn.v > pd.v){ errors.push({ row: xAddr(r, cc.num), corte: mes, msg: 'El numerador (' + pn.v + ') supera el denominador (' + pd.v + ')' }); bad = true; }
+      if (bad){ grp.errores++; continue; }
+      grp.filas++;
+      const c = {};
+      if (pn.v != null) c.num = pn.v;
+      if (pd.v != null) c.den = pd.v;
+      const ob = xCell(vObs).slice(0, 300);
+      if (ob) c.obs = ob;
+      if (Object.keys(c).length) grp.cells[String(ind.n)] = c;
+    }
+  }
+  for (const grp of groups.values()) grp.escribible = Object.keys(grp.cells).length > 0;
+  return { groups, errors, warnings, filas, wide: true, meta: { eq, res, jefe, meses } };
+}
+// Elige el parser según el contenido de la hoja
+function xParseSheet(XL, ws, ctx){
+  const aoa = XL.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true });
+  const idRaw = xCell(aoa[1] && aoa[1][1]);
+  const eqOk = idRaw && ctx.cfg.equipos.some(e => e.id.toUpperCase() === idRaw.toUpperCase());
+  const largo = (aoa[0] || []).some(v => normKey(v) === 'idequipo');
+  if (!eqOk && largo) return xParseRows(XL.utils.sheet_to_json(ws, { defval: null }), ctx);
+  return xParseCaptura(aoa, ctx);
+}
+// ==== EXCEL-PURE:END
+
+// ---- Excel (carga masiva): interfaz
+const XLSX_URL = '../libs/xlsx.full.min.js';
+let xRangoRes = null;
+let xlsxPromise = null, xParsed = null, xBusy = false;
+function loadXlsx(){
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!xlsxPromise){
+    xlsxPromise = new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = XLSX_URL; s.async = true;
+      s.onload = () => window.XLSX ? ok(window.XLSX) : ko(new Error('No se pudo cargar el lector de Excel'));
+      s.onerror = () => { xlsxPromise = null; s.remove(); ko(new Error('No se pudo cargar el lector de Excel')); };
+      document.head.append(s);
+    });
+  }
+  return xlsxPromise;
+}
+const xst = (m, k) => setStatus($('#x-up-st'), m, k);
+const xdst = (m, k) => setStatus($('#x-dl-st'), m, k);
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+const DL_MSG = 'No se pudo descargar el archivo. Intente de nuevo o use otro navegador.';
+function xSetRango(){
+  const r = xRangoDefault($('#x-res').value);
+  $('#x-desde').value = r[0]; $('#x-hasta').value = r[1];
+  xRangoRes = $('#x-res').value;
+}
+function xFillSelects(){
+  const resItems = cfg.resoluciones.map(r => ({ v:r, t:r }));
+  const sr = $('#x-res');
+  fillSelect(sr, resItems);
+  if (!sr.value && resItems[0]) sr.value = resItems[0].v;
+  const se = $('#x-eq');
+  fillSelect(se, cfg.equipos.map(e => ({ v:e.id, t:optsEquipo(e) })));
+  if (!se.value && cfg.equipos[0]) se.value = cfg.equipos[0].id;
+  if (sr.value !== xRangoRes || !$('#x-desde').value) xSetRango();
+}
+function xPreselect(){
+  const r = $('#sel-res').value, e = $('#sel-ebs').value;
+  if (r && cfg.resoluciones.includes(r)){ $('#x-res').value = r; xSetRango(); }
+  if (e && cfg.equipos.some(q => q.id === e)) $('#x-eq').value = e;
+}
+function xRefreshDl(){
+  const b = $('#x-btn-dl');
+  if (!dl){ b.disabled = true; xdst(DL_MSG, 'err'); }
+  else { b.disabled = false; if ($('#x-dl-st').textContent === DL_MSG) xdst('', ''); }
+}
+function xEnter(){
+  loadXlsx().catch(() => xdst('No se pudo cargar el lector de Excel', 'err'));
+}
+async function xDescargar(){
+  if (!dl){ xdst(DL_MSG, 'err'); return; }
+  const res = $('#x-res').value;
+  if (!res){ xdst('Elija la resolución.', 'err'); $('#x-res').focus(); return; }
+  const equipo = cfg.equipos.find(q => q.id === $('#x-eq').value);
+  if (!equipo){ xdst('Elija el equipo.', 'err'); $('#x-eq').focus(); return; }
+  const rg = xMonths($('#x-desde').value, $('#x-hasta').value);
+  if (rg.err){ xdst(rg.err, 'err'); $('#x-desde').focus(); return; }
+  const XL = window.XLSX;
+  if (!XL){ xdst('El lector de Excel aún se está cargando. Intente de nuevo en unos segundos.', ''); xEnter(); return; }
+  let buf;
+  try {
+    const wb = xBuildWorkbook(XL, { res, equipo, meses: rg.meses, reports, precargar: $('#x-pre').checked, fecha: new Date().toLocaleString('es-CO') });
+    buf = XL.write(wb, { bookType:'xlsx', type:'array' });
+  } catch (err) { xdst('No se pudo generar la plantilla: ' + ((err && err.message) || err), 'err'); return; }
+  const filename = ('Plantilla_EBS_' + equipo.id + '_' + res + '.xlsx').replace(/[^\w.\-]+/g, '_');
+  $('#x-btn-dl').disabled = true;
+  xdst('Generando…', '');
+  try {
+    await dl.save({ filename, data: new Uint8Array(buf) });
+    xdst('Plantilla enviada a descargas: ' + filename, 'ok');
+  } catch (err) {
+    const code = err && err.code;
+    if (code === 'declined') xdst('La descarga no se realizó.', '');
+    else if (code === 'host_unavailable' || code === 'unavailable') xdst(DL_MSG, 'err');
+    else xdst('No se pudo descargar: ' + ((err && err.message) || err || 'error desconocido'), 'err');
+  } finally { $('#x-btn-dl').disabled = !dl; }
+}
+async function xHandleFile(file){
+  if (!file) return;
+  if (xBusy) return;
+  $('#x-result').textContent = '';
+  xst('Leyendo archivo…', '');
+  let XL;
+  try { XL = await loadXlsx(); } catch (e) { xst('No se pudo cargar el lector de Excel', 'err'); return; }
+  try {
+    const wb = XL.read(await file.arrayBuffer(), { type:'array' });
+    const nm = wb.SheetNames.find(n => n === 'Captura') || wb.SheetNames.find(n => normKey(n) === 'captura') || wb.SheetNames[0];
+    const ws = nm && wb.Sheets[nm];
+    if (!ws){ xst('El archivo no tiene hojas.', 'err'); return; }
+    xParsed = xParseSheet(XL, ws, { cfg, ind: IND });
+    xParsed.archivo = file.name;
+    xst(xParsed.fatal ? 'No se pudo usar el archivo.' : 'Archivo leído: ' + file.name + ' · hoja "' + nm + '" · ' + xParsed.filas + (xParsed.wide ? ' celdas con datos.' : ' filas con datos.'), xParsed.fatal ? 'err' : 'ok');
+    xRenderPreview();
+  } catch (err) { xParsed = null; xRenderPreview(); xst('No se pudo leer el archivo: ' + ((err && err.message) || err), 'err'); }
+}
+function xPlan(){
+  if (!xParsed) return [];
+  const enviar = $('#x-m-e').checked, now = new Date().toISOString();
+  const order = cfg.equipos.map(e => e.id);
+  return [...xParsed.groups.values()].filter(g => g.escribible)
+    .sort((a, b) => (order.indexOf(a.ebs) - order.indexOf(b.ebs)) || a.corte.localeCompare(b.corte))
+    .map(g => { const ex = reports.get(g.key) || null; return { g, ex, m: xMerge(g, ex, { cfg, uid, now, enviar }) }; });
+}
+function xRenderPreview(){
+  const prev = $('#x-prev'), err = $('#x-err');
+  prev.textContent = ''; err.textContent = '';
+  if (!xParsed){ $('#x-btn-load').disabled = true; $('#x-btn-load').textContent = 'Cargar reportes'; return; }
+  const plan = xPlan();
+  const enviar = $('#x-m-e').checked;
+  const wide = !!xParsed.wide;
+  if (wide && xParsed.meta){
+    const mt = xParsed.meta;
+    prev.append(h('p', { class:'info' }, h('b', { text:mt.eq.nombre }), ' · ' + (mt.eq.municipio || '—') + ' · Jefe: ' + (mt.jefe || '—') + ' · Resolución ' + mt.res + ' · Meses detectados: ' + mt.meses.length + ' (' + mt.meses[0] + ' a ' + mt.meses[mt.meses.length - 1] + ')'));
+  }
+  const lbl = (g) => wide ? g.corte : equipoNombre(g.ebs) + ' · ' + g.res + ' · ' + g.corte;
+  if (plan.length || xParsed.groups.size){
+    const head = h('tr', null, [wide ? 'Corte (mes)' : 'Equipo y corte','Indicadores en el archivo','Obligatorios completos','Errores','Acción','Estado actual', enviar ? 'Quedará como' : 'Se guardará como'].map((t, k) => h('th', { class: k >= 1 && k <= 3 ? 'r' : null, text:t })));
+    const body = [];
+    for (const g of [...xParsed.groups.values()].filter(x => !x.escribible && (!wide || x.errores > 0))){
+      body.push(h('tr', null, td('Corte', lbl(g)), td('Indicadores en el archivo', '0', 'r'), td('Obligatorios completos', '—', 'r'), td('Errores', String(g.errores), 'r'), td('Acción', 'Sin datos para cargar'), td('Estado actual', badge(reports.get(g.key) ? reports.get(g.key).estado : '')), td('Quedará como', '—')));
+    }
+    const rows = plan.map(({ g, ex, m }) => h('tr', null,
+      td('Corte', lbl(g)),
+      td('Indicadores en el archivo', String(Object.keys(g.cells).length), 'r'),
+      td('Obligatorios completos', m.oblDone + ' de ' + OBL.length, 'r'),
+      td('Errores', String(g.errores), 'r'),
+      td('Acción', ex ? 'Actualiza existente' : 'Nuevo'),
+      td('Estado actual', badge(ex ? ex.estado : '')),
+      td(enviar ? 'Quedará como' : 'Se guardará como', [badge(m.estado), m.nota ? h('span', { class:'small', text:' ' + m.nota }) : null])));
+    prev.append(h('div', { class:'tw' }, h('table', { class:'stack' }, h('thead', null, head), h('tbody', null, rows, body))));
+  }
+  if (!plan.length && !xParsed.fatal) prev.append(h('p', { class:'note', text:'No hay reportes para cargar: ningún mes trae datos válidos.' }));
+  const warns = xParsed.warnings || [];
+  if (warns.length) err.append(h('h3', { text:'Advertencias (' + warns.length + ')' }), h('ul', { class:'xlist' }, warns.slice(0, 50).map(w => h('li', { text:w }))));
+  const errs = xParsed.errors;
+  if (errs.length){
+    err.append(h('h3', { text:'Errores (' + errs.length + ')' }), h('p', { class:'small', text: (errs.length > 200 ? 'Se muestran los primeros 200. ' : '') + (wide ? 'Los datos con error no se cargan; lo demás sí.' : 'Las filas con error no se cargan.') }),
+      h('div', { class:'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', { class:'r', text: wide ? 'Celda' : 'Fila' }), h('th', { text:'Motivo' }))),
+        h('tbody', null, errs.slice(0, 200).map(e => h('tr', null, h('td', { class:'r', text:String(e.row) }), h('td', { text:(e.corte ? e.corte + ': ' : '') + e.msg })))))));
+  }
+  const b = $('#x-btn-load');
+  b.textContent = 'Cargar ' + plan.length + ' reporte' + (plan.length === 1 ? '' : 's');
+  b.disabled = xBusy || !plan.length;
+}
+async function xCargar(){
+  if (xBusy) return;
+  if (!db){ xst('Sin conexión con el servidor. Revise su conexión a internet y recargue la página.', 'err'); return; }
+  const plan = xPlan();
+  if (!plan.length) return;
+  if (typeof window.__pinActual === 'function' && !window.__pinActual()){ xst('Escriba el PIN del equipo (o PIN maestro)', 'err'); const px = $('#x-pin'); if (px) px.focus(); return; }
+  xBusy = true; $('#x-btn-load').disabled = true;
+  $('#x-result').textContent = '';
+  const pg = $('#x-prog'), bar = $('#x-bar'), fill = $('#x-bar-fill');
+  pg.hidden = false; bar.setAttribute('aria-valuemax', plan.length);
+  const fallas = []; let ok = 0;
+  for (let k = 0; k < plan.length; k++){
+    const { g, m } = plan[k];
+    $('#x-prog-txt').textContent = 'Guardando ' + (k + 1) + ' de ' + plan.length + '…';
+    bar.setAttribute('aria-valuenow', k); fill.style.width = (k / plan.length * 100) + '%';
+    try { await db.doc('reportes/' + g.key).set(m.doc); reports.set(g.key, m.doc); ok++; }
+    catch (e) {
+      const msg = (e && e.message) || String(e || 'error desconocido');
+      fallas.push({ g, msg });
+      if (/PIN incorrecto|Demasiados intentos/.test(msg)){
+        for (let j = k + 1; j < plan.length; j++) fallas.push({ g: plan[j].g, msg: 'No se intentó guardar (revise el PIN)' });
+        break;
+      }
+    }
+    if (k < plan.length - 1) await sleep(300);
+  }
+  bar.setAttribute('aria-valuenow', plan.length); fill.style.width = '100%';
+  $('#x-prog-txt').textContent = 'Terminado: ' + ok + ' de ' + plan.length + ' guardados.';
+  xBusy = false;
+  const out = $('#x-result'); out.textContent = '';
+  out.append(h('p', { class:'status ' + (fallas.length ? 'err' : 'ok'), text: fallas.length ? 'Se guardaron ' + ok + ' de ' + plan.length + ' reportes. No se pudieron guardar ' + fallas.length + '.' : 'Se guardaron los ' + ok + ' reportes.' }));
+  if (fallas.length) out.append(h('ul', { class:'xlist' }, fallas.map(f => h('li', { text: equipoNombre(f.g.ebs) + ' · ' + f.g.res + ' · ' + f.g.corte + ': ' + f.msg }))));
+  if (ok){
+    const rs = new Set(plan.map(p => p.g.res)), cs = plan.map(p => p.g.corte).sort();
+    if (rs.size === 1){ $('#c-res').value = [...rs][0]; $('#c-corte').value = cs[cs.length - 1]; }
+    out.append(h('p', null, h('a', { href:'#consolidado', class:'btn', style:'display:inline-flex;align-items:center;text-decoration:none', text:'Ver consolidado' })));
+    renderConsolidado(); updateInfo();
+  }
+  if (!fallas.length) xParsed = null;
+  xRenderPreview();
+}
+function xInit(){
+  $('#x-btn-dl').addEventListener('click', xDescargar);
+  $('#x-btn-load').addEventListener('click', xCargar);
+  const fi = $('#x-file'), dz = $('#dz');
+  fi.addEventListener('change', () => { const f = fi.files && fi.files[0]; fi.value = ''; xHandleFile(f); });
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('over'); xHandleFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]); });
+  $('#x-res').addEventListener('change', xSetRango);
+  $('#rep-xl').addEventListener('click', xPreselect);
+  for (const id of ['#x-m-b', '#x-m-e']) $(id).addEventListener('change', () => { if (xParsed) xRenderPreview(); });
+}
+
+// ---- pestañas
+function showView(){
+  const v = location.hash === '#consolidado' ? 'consolidado' : location.hash === '#excel' ? 'excel' : 'reportar';
+  $('#v-reportar').hidden = v !== 'reportar';
+  $('#v-consolidado').hidden = v !== 'consolidado';
+  $('#v-excel').hidden = v !== 'excel';
+  for (const n of ['reportar','consolidado','excel']){
+    const t = $('#t-' + n);
+    if (n === v) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current');
+  }
+  if (v === 'consolidado') renderConsolidado();
+  if (v === 'excel') xEnter();
+}
+
+// ---- datos en vivo
+function aviso(msg, off){
+  const a = $('#aviso');
+  a.textContent = msg || ''; a.hidden = !msg;
+  a.classList.toggle('off', !!off);
+}
+function onReports(snap){
+  clearTimeout(loadTimer); loadTimer = null;
+  const m = new Map();
+  for (const d of toDocs(snap)){ const x = dataOf(d); if (x && d.id) m.set(d.id, x); }
+  reports = m;
+  aviso('');
+  const first = !gotReports; gotReports = true;
+  const key = selKey();
+  if (key && !dirty){
+    const r = reports.get(key);
+    const stamp = r ? (r.actualizado || '') : '';
+    if (first || stamp !== loadedStamp || loadedKey !== key){
+      fillForm(r ? r.vals : null); loadedStamp = stamp; loadedKey = key;
+      if (r && r.jefe && !$('#inp-jefe').value.trim()) $('#inp-jefe').value = r.jefe;
+    }
+  }
+  updateInfo(); renderConsolidado();
+  if (xParsed && !xBusy) xRenderPreview();
+}
+function onConfig(snap){
+  const ex = snap && (typeof snap.exists === 'function' ? snap.exists() : snap.exists);
+  let c = null;
+  if (ex){ const d = dataOf(snap); if (d && Array.isArray(d.equipos) && d.equipos.length) c = d; }
+  cfg = c ? { equipos: c.equipos.map(e => ({ id:String(e.id), nombre:String(e.nombre || e.id), municipio:e.municipio || '' })),
+              resoluciones: Array.isArray(c.resoluciones) && c.resoluciones.length ? c.resoluciones.map(String) : RES_DEF.slice() }
+          : { equipos: defaultEquipos(), resoluciones: RES_DEF.slice() };
+  if (c && c.meses && typeof c.meses === 'object'){
+    const nuevo = {};
+    for (const k of Object.keys(c.meses)){
+      const v = c.meses[k];
+      if (Array.isArray(v) && v.length === 2 && /^\d{4}-\d{2}$/.test(v[0]) && /^\d{4}-\d{2}$/.test(v[1])) nuevo[k] = [v[0], v[1]];
+    }
+    if (Object.keys(nuevo).length) X_RANGOS = nuevo;
+  }
+  renderSelects();
+  try { if ($('#x-res') && $('#x-res').value && !xParsed) xSetRango(); } catch (e) {}
+  if (!cfgDirty){ cfgDraft = null; renderCfgPanel(); }
+  loadCurrent();
+  renderConsolidado();
+}
+async function use(name){
+  try { if (window.claude && typeof window.claude.use === 'function') return (await window.claude.use(name)) || null; } catch (e) {}
+  return null;
+}
+async function init(){
+  db = await use('db'); user = await use('user'); dl = await use('downloads');
+  if (dl) $('#b-desc').hidden = false;
+  xRefreshDl();
+  if (user){
+    try { uid = (await user.id()) || null; } catch (e) {}
+    try { canCfg = !!(await user.isOwner()) || !!(await user.canEdit()); } catch (e) {
+      try { canCfg = !!(await user.canEdit()); } catch (e2) {}
+    }
+  }
+  if (canCfg){ $('#cfg-sec').hidden = false; renderCfgPanel(); }
+  if (!db){ aviso('Sin conexión con el servidor: no se pudo iniciar la conexión de datos. Revise su conexión a internet y recargue la página. Los datos no se guardan.', true); return; }
+  aviso('Cargando reportes…', false);
+  loadTimer = setTimeout(() => { if (!gotReports) aviso('No se pudo cargar. Puede seguir llenando el formulario, pero revise su conexión antes de guardar.', true); }, TIMEOUT_MS);
+  const fail = (err) => { clearTimeout(loadTimer); aviso('No se pudo cargar: ' + ((err && err.message) || 'error de conexión'), true); };
+  try { db.doc('config/ebs').onSnapshot(onConfig, fail); } catch (e) { fail(e); }
+  try { db.collection('reportes').onSnapshot(onReports, fail); } catch (e) { fail(e); }
+}
+
+// ---- arranque
+buildForm();
+$('#inp-corte').value = prevMonth();
+$('#c-corte').value = prevMonth();
+renderSelects();
+for (const id of ['#sel-res','#sel-ebs','#inp-corte']) $(id).addEventListener('change', onSelChange);
+$('#inp-jefe').addEventListener('input', () => { dirty = true; });
+$('#frm').addEventListener('submit', (e) => e.preventDefault());
+$('#btn-borrador').addEventListener('click', () => guardar('borrador'));
+$('#btn-enviar').addEventListener('click', () => guardar('enviado'));
+for (const id of ['#c-res','#c-corte','#c-borr']) $(id).addEventListener('change', renderConsolidado);
+$('#b-desc').addEventListener('click', descargar);
+$('#b-copy').addEventListener('click', copiar);
+xInit();
+$('#cfg-add').addEventListener('click', addEquipo);
+$('#cfg-save').addEventListener('click', guardarCfg);
+$('#cfg-res').addEventListener('input', () => { cfgDirty = true; });
+window.addEventListener('hashchange', showView);
+fillForm(null); updateInfo(); showView(); renderConsolidado();
+init();
+}
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ Ecosistema de aplicaciones web locales para la gestión operativa de los program
 | **PAI** | Analizador de coberturas, CertiVac | [`PAI/index.html`](PAI/index.html) |
 | **Buscador CUPS** | Búsqueda offline de códigos CUPS (PWA) | [`Generador CUPS/index.html`](Generador%20CUPS/index.html) |
 | **Vigilancia SP** | Monitor SIVIGILA | [`VIGILANCIA SP/SIVIGILA_Monitor_v2.html`](VIGILANCIA%20SP/SIVIGILA_Monitor_v2.html) |
+| **Indicadores EBS** | Reporte mensual de indicadores por Equipo Básico de Salud (público, PIN por equipo, datos en Supabase) | [`INDICADORES EBS/Indicadores_EBS.html`](INDICADORES%20EBS/Indicadores_EBS.html) |
 | **Herramientas** | Consolidador PAI y utilidades | [`HERRAMIENTAS/Consolidador_PAI.html`](HERRAMIENTAS/Consolidador_PAI.html) |
 | **Herramientas interoperables** | PCI-App, DiagramFlow, Buscador CUPS extendido | [`HERRAMIENTAS INTEROPERABLES/`](HERRAMIENTAS%20INTEROPERABLES/) |
 
@@ -50,6 +51,8 @@ PORTAL SALUD PÚBLICA/
 │   └── CertiVac.html                    ← Emisión de certificados de vacunación
 ├── VIGILANCIA SP/                       ← Vigilancia epidemiológica
 │   └── SIVIGILA_Monitor_v2.html         ← Monitor de notificaciones SIVIGILA
+├── INDICADORES EBS/                     ← Reporte público de indicadores por equipo (Supabase)
+│   └── Indicadores_EBS.html
 ├── HERRAMIENTAS/                        ← Utilidades internas
 └── HERRAMIENTAS INTEROPERABLES/         ← Aplicaciones con integración externa
     └── PCI-App/                         ← App PIC (Plan de Intervenciones Colectivas)
