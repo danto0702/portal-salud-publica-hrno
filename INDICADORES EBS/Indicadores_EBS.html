@@ -105,6 +105,55 @@ tbody tr:last-child td{border-bottom:0}
 .empty{border:1px dashed var(--muted);border-radius:8px;padding:24px;text-align:center;margin:0 0 24px}
 .cfgrow{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin:0 0 8px;align-items:center}
 .sr{position:absolute;left:-9999px}
+
+/* ===== Tablero de seguimiento ===== */
+.tb{margin:0 0 40px}
+.tb h2.tb-h{margin:32px 0 12px}
+.tb-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 8px}
+.tb-card{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--soft)}
+.tb-val{font-size:32px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;color:var(--brand-ink)}
+.tb-2col{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:8px 32px}
+.tb-row{display:grid;grid-template-columns:minmax(110px,150px) 1fr minmax(120px,auto);gap:4px 12px;align-items:center;margin:0 0 8px;min-height:32px}
+.tb-lab{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.tb-track{height:20px;background:var(--line);border-radius:10px;overflow:hidden}
+.tb-track>i{display:block;height:100%;background:var(--brand);border-radius:10px}
+.tb-track.pend>i{background:repeating-linear-gradient(45deg,var(--brand) 0 6px,light-dark(#5aa6ad,#2a7f88) 6px 12px)}
+.tb-num{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;text-align:right;white-space:nowrap}
+.tb-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 12px;font-size:14px}
+.tb-legend span{display:inline-flex;align-items:center;gap:6px}
+.tb-sw{display:inline-block;width:20px;height:20px;border-radius:4px;border:1px solid var(--muted)}
+.tb-wrap{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:8px;margin:0 0 16px;max-width:100%}
+.tb-tab{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;font-size:15px}
+.tb-tab th,.tb-tab td{padding:4px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:middle}
+.tb-tab thead th{position:sticky;top:0;z-index:3;text-align:center;white-space:nowrap}
+.tb-tab th.rh{position:sticky;left:0;z-index:2;background:var(--bg);color:var(--ink);font-weight:600;white-space:normal;min-width:170px;max-width:220px;text-align:left}
+.tb-tab thead th.rh{z-index:4;background:var(--brand);color:#fff}
+.tb-tab tr.mun th{position:sticky;left:0;background:var(--soft);color:var(--brand-ink);font-weight:800;text-align:left;white-space:nowrap}
+.tb-tab tr.mun td{background:var(--soft)}
+.tb-tab td.sum,.tb-tab th.sum{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:center;font-size:14px}
+.tb-tab tfoot th,.tb-tab tfoot td{font-weight:700;background:var(--soft);border-top:2px solid var(--line)}
+.tb-tab tfoot th.rh{background:var(--soft)}
+.tb-tab td.c{padding:0;min-width:92px}
+.tb-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;width:100%;min-height:48px;padding:4px 6px;border:0;border-radius:0;font:inherit;font-weight:700;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums}
+.tb-cell small{font-size:12px;font-weight:600}
+button.tb-cell{cursor:pointer}
+button.tb-cell:hover{filter:brightness(.95)}
+button.tb-cell:focus-visible{outline:3px solid var(--brand-ink);outline-offset:-3px}
+.tb-env{background:light-dark(#d4efdf,#10382a);color:light-dark(#0b4a2e,#c4f0d4)}
+.tb-bor{background:light-dark(#fff0b8,#403410);color:light-dark(#5c4300,#ffe38f)}
+.tb-sin{background:light-dark(#f1efed,#242120);color:var(--muted)}
+.tb-venc{background:light-dark(#fbe1de,#3d1d1a);color:light-dark(#8a1c12,#ffb9b1)}
+.tb-na{background:repeating-linear-gradient(45deg,light-dark(#e6e4e2,#2d2a28) 0 6px,light-dark(#f7f6f5,#1f1d1c) 6px 12px);color:var(--muted)}
+.tb-mode button.tb-cell{box-shadow:inset 0 0 0 2px var(--brand-ink)}
+.tb-pend{font-weight:600;font-size:13px;color:var(--muted)}
+.tb-ok{color:var(--ok);font-weight:600}
+@media (max-width:600px){
+  .tb-row{grid-template-columns:1fr;gap:2px}
+  .tb-num{text-align:left}
+  .tb-tab th.rh{min-width:120px;max-width:130px;font-size:14px}
+  .tb-wrap{max-height:70vh}
+  .tb-val{font-size:28px}
+}
 @media (max-width:600px){
   .grid,.grid.one{grid-template-columns:1fr}
   .cfgrow{grid-template-columns:1fr}
@@ -172,6 +221,46 @@ tbody tr:last-child td{border-bottom:0}
 
 <section id="v-consolidado" aria-labelledby="h-con" hidden>
   <h2 id="h-con" class="sr">Consolidado</h2>
+
+  <section id="tablero" class="tb" aria-labelledby="h-tb">
+    <h2 id="h-tb" style="margin:0 0 12px">Tablero de seguimiento</h2>
+    <div class="filters">
+      <div class="field" style="margin:0"><label for="tb-res">Resolución del tablero</label><select id="tb-res"></select></div>
+    </div>
+    <p class="info" id="tb-info"></p>
+    <div id="tb-cards" class="tb-cards"></div>
+    <h2 class="tb-h">Cumplimiento por mes</h2>
+    <div id="tb-meses"></div>
+    <h2 class="tb-h">Avance por municipio</h2>
+    <div id="tb-mun"></div>
+    <h2 class="tb-h">Equipos atrasados</h2>
+    <div id="tb-atr"></div>
+    <h2 class="tb-h" id="h-tb-tab">Cargue por equipo y mes</h2>
+    <div class="tb-legend" id="tb-legend" aria-label="Leyenda de colores">
+      <span><i class="tb-sw tb-env"></i>Enviado (n/71 obligatorios)</span>
+      <span><i class="tb-sw tb-bor"></i>Borrador</span>
+      <span><i class="tb-sw tb-sin"></i>Sin reporte (mes por vencer)</span>
+      <span><i class="tb-sw tb-venc"></i>Sin reporte, mes vencido</span>
+      <span><i class="tb-sw tb-na"></i>No aplica (N/A)</span>
+    </div>
+    <div class="actions" style="margin:0 0 12px">
+      <button type="button" class="btn" id="tb-na-btn" aria-expanded="false" aria-controls="tb-na-panel">Marcar meses No aplica (coordinador)</button>
+      <button type="button" class="btn primary" id="tb-xlsx">Descargar tabla de seguimiento (Excel)</button>
+    </div>
+    <div class="xpanel" id="tb-na-panel" hidden>
+      <h3>Modo No aplica</h3>
+      <p class="info">Con el PIN maestro, haga clic en una celda sin reporte para marcarla como No aplica (o para quitarla). Las celdas con reporte no se pueden marcar. El PIN solo se conserva mientras este modo esté abierto.</p>
+      <div class="xgrid">
+        <div class="field"><label for="tb-na-pin">PIN maestro</label><input id="tb-na-pin" type="password" autocomplete="new-password" maxlength="40"></div>
+        <div class="field"><label for="tb-na-motivo">Motivo (opcional, máximo 300 caracteres)</label><input id="tb-na-motivo" type="text" maxlength="300" autocomplete="off"></div>
+      </div>
+      <div class="actions" style="margin:0"><button type="button" class="btn" id="tb-na-fin">Terminar</button></div>
+    </div>
+    <div class="status" id="tb-st" role="status" aria-live="polite"></div>
+    <div class="tb-wrap" id="tb-wrap" tabindex="0" role="region" aria-labelledby="h-tb-tab"></div>
+    <p class="small">Esperados = meses de la lista menos los marcados No aplica. Un mes está vencido cuando es anterior al mes actual (fecha local). Haga clic en una celda con reporte para abrirlo en Reportar.</p>
+  </section>
+  <h2 style="margin:32px 0 12px">Consolidado por corte</h2>
   <div class="filters">
     <div class="field" style="margin:0"><label for="c-res">Resolución</label><select id="c-res"></select></div>
     <div class="field" style="margin:0"><label for="c-corte">Corte (mes)</label><input id="c-corte" type="month"></div>
@@ -435,7 +524,7 @@ const D06 = [{"n": "D1", "comp": "Informe técnico D06", "ind": "Porcentaje de e
 const IND = [{"n": 1, "comp": "Poblacional", "ind": "Hogares atendidos por los Equipos Básicos de Salud", "num": "Hogares únicos con una atención EBS validada", "den": "No aplica", "form": "Conteo de hogares únicos", "unid": "Número", "fuente": "SI-APS"}, {"n": 2, "comp": "Poblacional", "ind": "Planes de Cuidado Primario formulados", "num": "Conteo de registros de Planes de Cuidado reportados, por Tipo Plan de Cuidado, Tipo de identificación y Número de identificación de persona a la cual se asocia la tecnología. (Puede haber varias tecnologías para una misma identificación para lo cual se contará todas como parte de un mismo plan de cuidado)", "den": "No aplica", "form": "Conteo de registros de Planes de Cuidado reportados únicos por número deidentificación y tipo de plan", "unid": "Número", "fuente": "Anexo técnico No.2"}, {"n": 3, "comp": "Poblacional", "ind": "Porcentaje de Planes de cuidado con seguimiento", "num": "Planes con sitio de atención diferente a En Sitio (Derivados) y con estado Servicio gestionado o Servicio ejecutado en RIPS", "den": "Conteo de Planes con sitio de atención diferente a En Sitio (Derivados)", "form": "(Número de Planes con sitio de atención Derivado a EAPB (2) o Derivado a ESE (3)) / Número de planes con Estado Servicio gestionado (2) o Servicio ejecutado en RIPS (4)) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 4, "comp": "Poblacional", "ind": "Porcentaje de Cumplimiento de acciones del plan de cuidado", "num": "Planes de cuidado con estado Servicio ejecutado en sitio o Servicio ejecutado en rips", "den": "Conteo de planes de cuidado", "form": "(Número de Planes de cuidado con estado Servicio ejecutado en sitio (3) o Servicio ejecutado en RIPS (4) / Número de planes de cuidado) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 5, "comp": "Poblacional", "ind": "Porcentaje de Necesidades identificadas con intervención", "num": "Planes de cuidado con estado Servicio gestionado, Servicio ejecutado en sitio o Servicio ejecutado en RIPS", "den": "Conteo de planes de cuidado", "form": "(Número de Planes de cuidado con estado Servicio gestionado (2), Servicio ejecutado en sitio (3) o Servicio ejecutado en RIPS (4) / Número de planes de cuidado) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 6, "comp": "Poblacional", "ind": "Porcentaje de Efectividad de las derivaciones realizadas por los EBS", "num": "Planes con sitio de atención Derivado a EAPB o Derivado a ESE y estado Servicio ejecutado en RIPS", "den": "Conteo de Planes con sitio de atención Derivado a EAPB o Derivado a ESE", "form": "(Número de Planes con sitio de atención Derivado a EAPB (2) o Derivado a ESE (3) y con estado Servicio ejecutado en RIPS (4) / Número de planes con con sitio de atención Derivado a EAPB (2) o Derivado a ESE (3)) x 100", "unid": "%", "fuente": "Anexo técnico No.2"}, {"n": 7, "comp": "Gestión técnica", "ind": "Porcentaje de EBS conformados", "num": "EBS conformados válidos", "den": "EBS asignados", "form": "(EBS conformados válidos) / (EBS asignados) × 100", "unid": "%", "fuente": "SI-APS componente de gestión técnica (PISIS)"}, {"n": 8, "comp": "Gestión técnica", "ind": "Porcentaje de territorios con operación de EBS", "num": "Territorios distintos con EBS en operación", "den": "Territorios definidos para intervenir", "form": "(Territorios distintos con EBS en operación) / (Territorios definidos para intervenir) × 100", "unid": "%", "fuente": "SI-APS componente de gestión técnica (PISIS)"}, {"n": 11, "comp": "Cobertura y acceso", "ind": "Valoración Integral Primera Infancia", "num": "Personas únicas de 0–5 años con esquema de valoración integral cumplido", "den": "Personas de 0–5 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 0–5 años con esquema de valoración integral cumplido) / (Personas de 0–5 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO según Res. 202 de 2021"}, {"n": 12, "comp": "Cobertura y acceso", "ind": "Valoración Integral Infancia", "num": "Personas únicas de 6–11 años con esquema de valoración integral cumplido", "den": "Personas de 6–11 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 6–11 años con esquema de valoración integral cumplido) / (Personas de 6–11 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 13, "comp": "Cobertura y acceso", "ind": "Valoración Integral Adolescencia", "num": "Personas únicas de 12–17 años con esquema de valoración integral cumplido", "den": "Personas de 12–17 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 12–17 años con esquema de valoración integral cumplido) / (Personas de 12–17 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 14, "comp": "Cobertura y acceso", "ind": "Valoración Integral Juventud (18-28 a)", "num": "Personas únicas de 18–28 años con esquema de valoración integral cumplido", "den": "Personas de 18–28 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 18–28 años con esquema de valoración integral cumplido) / (Personas de 18–28 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 15, "comp": "Cobertura y acceso", "ind": "Valoración Integral Adultez (29-59 a)", "num": "Personas únicas de 29–59 años con esquema de valoración integral cumplido", "den": "Personas de 29–59 años a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 29–59 años con esquema de valoración integral cumplido) / (Personas de 29–59 años a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 16, "comp": "Cobertura y acceso", "ind": "Valoración Integral Vejez", "num": "Personas únicas de 60 años y más con esquema de valoración integral cumplido", "den": "Personas de 60 años y más a quienes era exigible el esquema en el corte", "form": "(Personas únicas de 60 años y más con esquema de valoración integral cumplido) / (Personas de 60 años y más a quienes era exigible el esquema en el corte) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 17, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Primera Infancia", "num": "Personas únicas de 0–5 años con valoración de salud bucal efectuada", "den": "Personas de 0–5 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 0–5 años con valoración de salud bucal efectuada) / (Personas de 0–5 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 18, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Infancia", "num": "Personas únicas de 6–11 años con valoración de salud bucal efectuada", "den": "Personas de 6–11 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 6–11 años con valoración de salud bucal efectuada) / (Personas de 6–11 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 19, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Adolescencia", "num": "Personas únicas de 12–17 años con valoración de salud bucal efectuada", "den": "Personas de 12–17 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 12–17 años con valoración de salud bucal efectuada) / (Personas de 12–17 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 20, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Juventud", "num": "Personas únicas de 18–28 años con valoración de salud bucal efectuada", "den": "Personas de 18–28 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 18–28 años con valoración de salud bucal efectuada) / (Personas de 18–28 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 21, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Adultez", "num": "Personas únicas de 29–59 años con valoración de salud bucal efectuada", "den": "Personas de 29–59 años objeto de valoración bucal según ruta", "form": "(Personas únicas de 29–59 años con valoración de salud bucal efectuada) / (Personas de 29–59 años objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 22, "comp": "Cobertura y acceso", "ind": "Valoración Salud bucal Vejez", "num": "Personas únicas de 60 años y más con valoración de salud bucal efectuada", "den": "Personas de 60 años y más objeto de valoración bucal según ruta", "form": "(Personas únicas de 60 años y más con valoración de salud bucal efectuada) / (Personas de 60 años y más objeto de valoración bucal según ruta) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 23, "comp": "Cobertura y acceso", "ind": "Tamizaje Cáncer de Cuello Uterino", "num": "Mujeres únicas 25–65 con citología, ADN-VPH o inspección visual vigente según indicación", "den": "Mujeres 25–65 elegibles para esquema de tamización", "form": "(Mujeres únicas 25–65 con citología, ADN-VPH o inspección visual vigente según indicación) / (Mujeres 25–65 elegibles para esquema de tamización) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 24, "comp": "Cobertura y acceso", "ind": "Tamizaje Cáncer de Mama", "num": "Mujeres únicas 50–69 con mamografía de tamización válida en 24 meses", "den": "Mujeres 50–69 objeto de tamización", "form": "(Mujeres únicas 50–69 con mamografía de tamización válida en 24 meses) / (Mujeres 50–69 objeto de tamización) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 25, "comp": "Cobertura y acceso", "ind": "Tamizaje Cáncer de Colon y Recto", "num": "Personas únicas 50–75 años con prueba inmunoquímica o colonoscopia de tamización vigente", "den": "Personas elegibles de 50–75 años para tamización de cáncer colorrectal", "form": "(Personas únicas 50–75 años con prueba inmunoquímica o colonoscopia de tamización vigente) / (Personas elegibles de 50–75 años para tamización de cáncer colorrectal) × 100", "unid": "%", "fuente": "RIPS / registros de laboratorio y endoscopia"}, {"n": 26, "comp": "Cobertura y acceso", "ind": "Captación Temprana de Gestantes", "num": "Gestaciones únicas con primera consulta prenatal antes de 10 semanas", "den": "Gestaciones con primera consulta prenatal en la cohorte", "form": "(Gestaciones únicas con primera consulta prenatal antes de 10 semanas) / (Gestaciones con primera consulta prenatal en la cohorte) × 100", "unid": "%", "fuente": "PEDT / SISPRO según Res. 202 de 2021"}, {"n": 27, "comp": "Cobertura y acceso", "ind": "Gestantes Tamizaje VIH - Sífilis - Hep B", "num": "Gestaciones únicas con VIH, sífilis y hepatitis B documentados", "den": "Gestaciones elegibles para las tres pruebas", "form": "(Gestaciones únicas con VIH, sífilis y hepatitis B documentados) / (Gestaciones elegibles para las tres pruebas) × 100", "unid": "%", "fuente": "PEDT / SISPRO"}, {"n": 28, "comp": "Cobertura y acceso", "ind": "Gestantes con consulta de nutrición", "num": "Gestaciones únicas con consulta de nutrición documentada", "den": "Gestaciones objeto de esa consulta en el periodo", "form": "(Gestaciones únicas con consulta de nutrición documentada) / (Gestaciones objeto de esa consulta en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica prenatal"}, {"n": 29, "comp": "Cobertura y acceso", "ind": "Gestantes con valoración de la salud bucal", "num": "Gestaciones únicas con valoración de salud bucal documentada", "den": "Gestaciones objeto de valoración bucal", "form": "(Gestaciones únicas con valoración de salud bucal documentada) / (Gestaciones objeto de valoración bucal) × 100", "unid": "%", "fuente": "RIPS / historia clínica odontológica"}, {"n": 30, "comp": "Cobertura y acceso", "ind": "ControlPuerperio", "num": "Mujeres con control del puerperio realizado en la ventana definida", "den": "Mujeres con parto y egreso elegibles para seguimiento", "form": "(Mujeres con control del puerperio realizado en la ventana definida) / (Mujeres con parto y egreso elegibles para seguimiento) × 100", "unid": "%", "fuente": "Historia clínica / RIPS"}, {"n": 31, "comp": "Cobertura y acceso", "ind": "Control Recién Nacido", "num": "Recién nacidos únicos con atención de seguimiento válida", "den": "Recién nacidos vivos egresados elegibles para seguimiento", "form": "(Recién nacidos únicos con atención de seguimiento válida) / (Recién nacidos vivos egresados elegibles para seguimiento) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS / nacidos vivos"}, {"n": 32, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Primera Infancia sin intervalo", "num": "Niños únicos 0–5 con número de valoraciones requeridas por edad, ignorando intervalos", "den": "Niños 0–5 con esquema exigible al corte", "form": "(Niños únicos 0–5 con número de valoraciones requeridas por edad, ignorando intervalos) / (Niños 0–5 con esquema exigible al corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 33, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Primera Infancia 1 proc", "num": "Niños únicos 0–5 con una o más valoraciones integrales", "den": "Niños 0–5 objeto de valoración", "form": "(Niños únicos 0–5 con una o más valoraciones integrales) / (Niños 0–5 objeto de valoración) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 34, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Juventud (18-23 a)", "num": "Personas únicas de 18–23 años con valoración integral pertinente registrada", "den": "Personas de 18–23 años objeto de valoración en el periodo", "form": "(Personas únicas de 18–23 años con valoración integral pertinente registrada) / (Personas de 18–23 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 35, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Juventud (24-28 a)", "num": "Personas únicas de 24–28 años con valoración integral pertinente registrada", "den": "Personas de 24–28 años objeto de valoración en el periodo", "form": "(Personas únicas de 24–28 años con valoración integral pertinente registrada) / (Personas de 24–28 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 36, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Adultez (29-44 a)", "num": "Personas únicas de 29–44 años con valoración integral pertinente registrada", "den": "Personas de 29–44 años objeto de valoración en el periodo", "form": "(Personas únicas de 29–44 años con valoración integral pertinente registrada) / (Personas de 29–44 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 37, "comp": "Cobertura y acceso-Adic", "ind": "Valoración Integral Adultez (45-59 a)", "num": "Personas únicas de 45–59 años con valoración integral pertinente registrada", "den": "Personas de 45–59 años objeto de valoración en el periodo", "form": "(Personas únicas de 45–59 años con valoración integral pertinente registrada) / (Personas de 45–59 años objeto de valoración en el periodo) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 38, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Primera Infancia", "num": "Personas únicas de 0–5 años con prueba de agudeza visual documentada y válida", "den": "Personas de 0–5 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 0–5 años con prueba de agudeza visual documentada y válida) / (Personas de 0–5 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 39, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Infancia", "num": "Personas únicas de 6–11 años con prueba de agudeza visual documentada y válida", "den": "Personas de 6–11 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 6–11 años con prueba de agudeza visual documentada y válida) / (Personas de 6–11 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 40, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Adolescencia", "num": "Personas únicas de 12–17 años con prueba de agudeza visual documentada y válida", "den": "Personas de 12–17 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 12–17 años con prueba de agudeza visual documentada y válida) / (Personas de 12–17 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 41, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Juventud", "num": "Personas únicas de 18–28 años con prueba de agudeza visual documentada y válida", "den": "Personas de 18–28 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 18–28 años con prueba de agudeza visual documentada y válida) / (Personas de 18–28 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 42, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Adultez", "num": "Personas únicas de 29–59 años con prueba de agudeza visual documentada y válida", "den": "Personas de 29–59 años con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 29–59 años con prueba de agudeza visual documentada y válida) / (Personas de 29–59 años con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 43, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Agudeza Visual Vejez", "num": "Personas únicas de 60 años y más con prueba de agudeza visual documentada y válida", "den": "Personas de 60 años y más con tamizaje exigible por edad y ventana", "form": "(Personas únicas de 60 años y más con prueba de agudeza visual documentada y válida) / (Personas de 60 años y más con tamizaje exigible por edad y ventana) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 44, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Cáncer de Próstata", "num": "Hombres únicos elegibles con PSA y tacto rectal pertinentes realizados", "den": "Hombres elegibles para tamización prostática", "form": "(Hombres únicos elegibles con PSA y tacto rectal pertinentes realizados) / (Hombres elegibles para tamización prostática) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 45, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Primera Infancia", "num": "Personas únicas de 0–5 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 0–5 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 0–5 años con profilaxis o control de placa pertinente realizado) / (Personas de 0–5 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 46, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Infancia", "num": "Personas únicas de 6–11 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 6–11 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 6–11 años con profilaxis o control de placa pertinente realizado) / (Personas de 6–11 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 47, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Adolescencia", "num": "Personas únicas de 12–17 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 12–17 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 12–17 años con profilaxis o control de placa pertinente realizado) / (Personas de 12–17 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 48, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Juventud", "num": "Personas únicas de 18–28 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 18–28 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 18–28 años con profilaxis o control de placa pertinente realizado) / (Personas de 18–28 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 49, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Adultez", "num": "Personas únicas de 29–59 años con profilaxis o control de placa pertinente realizado", "den": "Personas de 29–59 años elegibles para el procedimiento en el corte", "form": "(Personas únicas de 29–59 años con profilaxis o control de placa pertinente realizado) / (Personas de 29–59 años elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 50, "comp": "Cobertura y acceso-Adic", "ind": "Profilaxis Placa Bacteriana Vejez", "num": "Personas únicas de 60 años y más con profilaxis o control de placa pertinente realizado", "den": "Personas de 60 años y más elegibles para el procedimiento en el corte", "form": "(Personas únicas de 60 años y más con profilaxis o control de placa pertinente realizado) / (Personas de 60 años y más elegibles para el procedimiento en el corte) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 51, "comp": "Cobertura y acceso-Adic", "ind": "Aplicación Barniz de Fluor Primera Infancia", "num": "Personas únicas de 0–5 años con barniz de flúor aplicado y registrado", "den": "Personas de 0–5 años elegibles para la intervención según edad, riesgo y dentición", "form": "(Personas únicas de 0–5 años con barniz de flúor aplicado y registrado) / (Personas de 0–5 años elegibles para la intervención según edad, riesgo y dentición) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 52, "comp": "Cobertura y acceso-Adic", "ind": "Aplicación Barniz de Fluor Infancia", "num": "Personas únicas de 6–11 años con barniz de flúor aplicado y registrado", "den": "Personas de 6–11 años elegibles para la intervención según edad, riesgo y dentición", "form": "(Personas únicas de 6–11 años con barniz de flúor aplicado y registrado) / (Personas de 6–11 años elegibles para la intervención según edad, riesgo y dentición) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 53, "comp": "Cobertura y acceso-Adic", "ind": "Aplicación Barniz de Fluor Adolescencia", "num": "Personas únicas de 12–17 años con barniz de flúor aplicado y registrado", "den": "Personas de 12–17 años elegibles para la intervención según edad, riesgo y dentición", "form": "(Personas únicas de 12–17 años con barniz de flúor aplicado y registrado) / (Personas de 12–17 años elegibles para la intervención según edad, riesgo y dentición) × 100", "unid": "%", "fuente": "RIPS / historia clínica / SISPRO según disponibilidad"}, {"n": 54, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Motricidad Gruesa", "num": "Niños únicos con clasificación «desarrollo esperado» en motricidad gruesa", "den": "Niños únicos con resultado válido de EAD-3 en motricidad gruesa", "form": "(Niños únicos con clasificación «desarrollo esperado» en motricidad gruesa) / (Niños únicos con resultado válido de EAD-3 en motricidad gruesa) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 55, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Motricidad Finoadaptativa", "num": "Niños únicos con clasificación «desarrollo esperado» en motricidad finoadaptativa", "den": "Niños únicos con resultado válido de EAD-3 en motricidad finoadaptativa", "form": "(Niños únicos con clasificación «desarrollo esperado» en motricidad finoadaptativa) / (Niños únicos con resultado válido de EAD-3 en motricidad finoadaptativa) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 56, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Personal Social", "num": "Niños únicos con clasificación «desarrollo esperado» en personal-social", "den": "Niños únicos con resultado válido de EAD-3 en personal-social", "form": "(Niños únicos con clasificación «desarrollo esperado» en personal-social) / (Niños únicos con resultado válido de EAD-3 en personal-social) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 57, "comp": "Cobertura y acceso-Adic", "ind": "Desarrollo Esperado Audición y Lenguaje", "num": "Niños únicos con clasificación «desarrollo esperado» en audición y lenguaje", "den": "Niños únicos con resultado válido de EAD-3 en audición y lenguaje", "form": "(Niños únicos con clasificación «desarrollo esperado» en audición y lenguaje) / (Niños únicos con resultado válido de EAD-3 en audición y lenguaje) × 100", "unid": "%", "fuente": "Historia clínica / EAD-3"}, {"n": 58, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes Tamizaje VIH", "num": "Gestaciones únicas elegibles con prueba de VIH realizada y documentada", "den": "Gestaciones elegibles para tamizaje de VIH", "form": "(Gestaciones únicas elegibles con prueba de VIH realizada y documentada) / (Gestaciones elegibles para tamizaje de VIH) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 59, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes Tamizaje Sífilis", "num": "Gestaciones únicas elegibles con prueba de sífilis realizada y documentada", "den": "Gestaciones elegibles para tamizaje de sífilis", "form": "(Gestaciones únicas elegibles con prueba de sífilis realizada y documentada) / (Gestaciones elegibles para tamizaje de sífilis) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 60, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes Tamizaje Hep B", "num": "Gestaciones únicas elegibles con prueba de hepatitis B realizada y documentada", "den": "Gestaciones elegibles para tamizaje de hepatitis B", "form": "(Gestaciones únicas elegibles con prueba de hepatitis B realizada y documentada) / (Gestaciones elegibles para tamizaje de hepatitis B) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 61, "comp": "Cobertura y acceso-Adic", "ind": "Gestantes con sumimistro de micronutrientes", "num": "Gestaciones únicas con suministro efectivo documentado según indicación", "den": "Gestaciones con suplemento indicado según edad gestacional y condición clínica", "form": "(Gestaciones únicas con suministro efectivo documentado según indicación) / (Gestaciones con suplemento indicado según edad gestacional y condición clínica) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 62, "comp": "Cobertura y acceso-Adic", "ind": "AnticoncepciónPostParto", "num": "Mujeres elegibles con provisión efectiva de método antes del egreso", "den": "Mujeres posparto elegibles que egresaron de la institución", "form": "(Mujeres elegibles con provisión efectiva de método antes del egreso) / (Mujeres posparto elegibles que egresaron de la institución) × 100", "unid": "%", "fuente": "PEDT / RIPS / historia clínica"}, {"n": 63, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Hipotiroidismo", "num": "Recién nacidos únicos con tamizaje de hipotiroidismo congénito realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de hipotiroidismo congénito realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}, {"n": 64, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Cardiopatía Congénita", "num": "Recién nacidos únicos con tamizaje de cardiopatía congénita realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de cardiopatía congénita realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}, {"n": 65, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Auditivo Neonatal", "num": "Recién nacidos únicos con tamizaje de audición neonatal realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de audición neonatal realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}, {"n": 66, "comp": "Cobertura y acceso-Adic", "ind": "Tamizaje Visual Neonatal", "num": "Recién nacidos únicos con tamizaje de salud visual neonatal realizado", "den": "Recién nacidos vivos elegibles para ese tamizaje", "form": "(Recién nacidos únicos con tamizaje de salud visual neonatal realizado) / (Recién nacidos vivos elegibles para ese tamizaje) × 100", "unid": "%", "fuente": "Historia clínica neonatal / RIPS"}];
 IND.push(...D06);
 const MUNICIPIOS = ["Ábrego","El Carmen","Convención","Teorama"];
-const RES_DEF = ["0272-2026","0800-2026","0212-2025"];
+const RES_DEF = ["0272-2026","0800-2026","0212-2025","1895-2023"];
 const TIMEOUT_MS = 10000;
 
 const $ = (s) => document.querySelector(s);
@@ -465,7 +554,8 @@ function defaultEquipos(){
 
 // ---- estado
 let db = null, user = null, dl = null, uid = null, canCfg = false;
-let cfg = { equipos: defaultEquipos(), resoluciones: RES_DEF.slice() };
+let cfg = { equipos: defaultEquipos(), resoluciones: RES_DEF.slice(), mesesSeg: {} };
+let tbNa = new Map(), tbMode = false, tbBusy = false; // tablero de seguimiento
 let reports = new Map();
 let dirty = false, busy = false, loadedStamp = '', loadedKey = '';
 let gotReports = false, loadTimer = null, cfgDirty = false;
@@ -632,6 +722,7 @@ function renderSelects(){
   fillSelect(cr, resItems, prev || (resItems[0] && resItems[0].v));
   if (!cr.value && resItems[0]) cr.value = resItems[0].v;
   xFillSelects();
+  tbFillRes();
 }
 function selKey(){
   const res = $('#sel-res').value, ebs = $('#sel-ebs').value, corte = $('#inp-corte').value;
@@ -752,6 +843,7 @@ function badge(estado){
 function td(label, content, cls){ return h('td', {'data-label':label, class:cls || null}, content); }
 function renderConsolidado(){
   if (!$('#c-res')) return;
+  renderTablero();
   renderMulti();
   const res = $('#c-res').value, corte = $('#c-corte').value, incl = $('#c-borr').checked;
   const tb = $('#t-cumpl tbody'); tb.textContent = '';
@@ -1003,6 +1095,249 @@ async function multiCsv(){
   await multiSave(multiName(g.o, g.sc, 'csv'), '\uFEFF' + buildMultiCsv(g.sc), 'CSV enviado a descargas:');
 }
 
+
+// ---- tablero de seguimiento (solo lectura; el modo No aplica usa su propia RPC con PIN maestro)
+const TB_MESES_ES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const TB_MUN = ['Ábrego','Convención','El Carmen','Teorama'];
+const TB_MES_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+function tbMesActual(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); } // fecha local, sin toISOString
+function tbMesTxt(m){ const p = m.split('-'); return TB_MESES_ES[+p[1] - 1] + ' ' + p[0]; }
+function tbMeses(res){ const a = cfg.mesesSeg && cfg.mesesSeg[res]; return Array.isArray(a) ? a.filter(m => TB_MES_RE.test(m)).sort() : []; }
+const tbSt = (m, k) => setStatus($('#tb-st'), m, k);
+function tbFillRes(){
+  const sel = $('#tb-res'); if (!sel) return;
+  const items = cfg.resoluciones.map(r => ({ v:r, t:r }));
+  const prev = sel.value || (cfg.resoluciones.includes('0272-2026') ? '0272-2026' : (items[0] && items[0].v));
+  fillSelect(sel, items, prev);
+  if (!sel.value && items[0]) sel.value = items[0].v;
+}
+function tbJefe(id, res){
+  let best = null;
+  for (const r of reports.values()){
+    if (r.ebs !== id || !r.jefe) continue;
+    const sc = r.res === res ? 1 : 0, ts = String(r.actualizado || '');
+    if (!best || sc > best.sc || (sc === best.sc && ts > best.ts)) best = { sc, ts, jefe: r.jefe };
+  }
+  return best ? best.jefe : '';
+}
+function tbModel(res){
+  const meses = tbMeses(res), actual = tbMesActual();
+  const venc = new Set(meses.filter(m => m < actual));
+  const filas = cfg.equipos.map(e => {
+    const cells = meses.map(m => {
+      const r = reports.get(reportKey(res, e.id, m));
+      if (r && (r.estado === 'enviado' || r.estado === 'borrador')) return { m, t: r.estado === 'enviado' ? 'env' : 'bor', n: pctComplete(r) };
+      const k = res + '|' + e.id + '|' + m;
+      if (tbNa.has(k)) return { m, t: 'na', motivo: tbNa.get(k) };
+      return { m, t: venc.has(m) ? 'venc' : 'sin' };
+    });
+    return {
+      e, cells, jefe: tbJefe(e.id, res),
+      env: cells.filter(c => c.t === 'env').length,
+      esp: cells.filter(c => c.t !== 'na').length,
+      atras: cells.filter(c => venc.has(c.m) && c.t !== 'env' && c.t !== 'na').map(c => c.m)
+    };
+  });
+  const cols = meses.map((m, j) => {
+    let env = 0, esp = 0, bor = 0;
+    for (const f of filas){ const c = f.cells[j]; if (c.t !== 'na') esp++; if (c.t === 'env') env++; if (c.t === 'bor') bor++; }
+    return { m, env, esp, bor, venc: venc.has(m) };
+  });
+  return { res, meses, venc, filas, cols, actual };
+}
+function tbCard(label, value, sub){
+  return h('div', { class:'tb-card' }, h('div', { class:'small', text:label }), h('div', { class:'tb-val', text:value }), h('div', { class:'small', text:sub || '' }));
+}
+function tbBar(label, badgeTxt, num, den, pend){
+  const pct = den > 0 ? Math.min(100, num / den * 100) : 0;
+  const txt = num + ' / ' + den + ' · ' + fmtPct(num, den);
+  return h('div', { class:'tb-row' },
+    h('div', { class:'tb-lab' }, h('b', { text:label }), badgeTxt ? h('span', { class:'badge b-borrador', text:badgeTxt }) : null),
+    h('div', { class:'tb-track' + (pend ? ' pend' : ''), role:'img', 'aria-label': label + (badgeTxt ? ' (' + badgeTxt + ')' : '') + ': ' + txt }, h('i', { style:'width:' + pct + '%' })),
+    h('div', { class:'tb-num', text:txt }));
+}
+function renderTablero(){
+  const sel = $('#tb-res'); if (!sel) return;
+  const res = sel.value;
+  const cards = $('#tb-cards'), bm = $('#tb-meses'), bu = $('#tb-mun'), at = $('#tb-atr'), wrap = $('#tb-wrap');
+  cards.textContent = ''; bm.textContent = ''; bu.textContent = ''; at.textContent = '';
+  const sx = wrap.scrollLeft, sy = wrap.scrollTop;
+  wrap.textContent = '';
+  $('#tb-xlsx').disabled = !res;
+  if (!res){ $('#tb-info').textContent = 'No hay resoluciones configuradas.'; return; }
+  const m = tbModel(res);
+  if (!m.meses.length){
+    $('#tb-info').textContent = 'La resolución ' + res + ' no tiene meses de seguimiento configurados todavía.';
+    cards.append(h('div', { class:'empty', style:'grid-column:1/-1', text:'Sin meses de seguimiento para esta resolución.' }));
+    $('#tb-xlsx').disabled = true;
+    return;
+  }
+  $('#tb-info').textContent = 'Meses del seguimiento: ' + tbMesTxt(m.meses[0]) + ' a ' + tbMesTxt(m.meses[m.meses.length - 1]) + ' (' + m.meses.length + '). Equipos: ' + cfg.equipos.length + '.';
+  // cifras clave
+  const env = m.cols.reduce((a, c) => a + c.env, 0), bor = m.cols.reduce((a, c) => a + c.bor, 0);
+  const vencCols = m.cols.filter(c => c.venc), ult = vencCols[vencCols.length - 1];
+  const alDia = m.filas.filter(f => !f.atras.length).length;
+  cards.append(
+    tbCard('Reportes enviados', String(env), 'en los meses del seguimiento'),
+    tbCard('Reportes en borrador', String(bor), 'sin enviar todavía'),
+    ult ? tbCard('Cumplimiento de ' + tbMesTxt(ult.m), fmtPct(ult.env, ult.esp), ult.env + ' de ' + ult.esp + ' equipos (último mes vencido)')
+        : tbCard('Cumplimiento del último mes vencido', '—', 'Aún no hay meses vencidos'),
+    tbCard('Equipos al día', String(alDia), 'con todos los meses vencidos enviados'),
+    tbCard('Equipos atrasados', String(m.filas.length - alDia), 'con meses vencidos sin enviar'));
+  // cumplimiento por mes
+  for (const c of m.cols) bm.append(tbBar(tbMesTxt(c.m), c.venc ? '' : 'por vencer', c.env, c.esp, !c.venc));
+  // avance por municipio
+  const muns = TB_MUN.concat([...new Set(cfg.equipos.map(e => e.municipio || 'Sin municipio'))].filter(x => !TB_MUN.includes(x)));
+  const box = h('div', { class:'tb-2col' });
+  for (const mu of muns){
+    const fs = m.filas.filter(f => (f.e.municipio || 'Sin municipio') === mu);
+    if (!fs.length) continue;
+    box.append(tbBar(mu, '', fs.reduce((a, f) => a + f.env, 0), fs.reduce((a, f) => a + f.esp, 0), false));
+  }
+  bu.append(box);
+  // equipos atrasados
+  const atr = m.filas.filter(f => f.atras.length).sort((a, b) => b.atras.length - a.atras.length);
+  if (!vencCols.length) at.append(h('div', { class:'empty', text:'Aún no hay meses vencidos en esta resolución.' }));
+  else if (!atr.length) at.append(h('div', { class:'empty' }, h('b', { class:'tb-ok', text:'Todos los equipos están al día.' })));
+  else {
+    const tb = h('tbody');
+    for (const f of atr) tb.append(h('tr', null, td('Equipo', f.e.nombre), td('Municipio', f.e.municipio || '—'), td('Jefe', f.jefe || '—'),
+      td('Meses vencidos sin enviar', f.atras.length + ': ' + f.atras.map(tbMesTxt).join(', '))));
+    at.append(h('div', { class:'tw' }, h('table', { class:'stack' }, h('thead', null, h('tr', null, h('th', { text:'Equipo' }), h('th', { text:'Municipio' }), h('th', { text:'Jefe' }), h('th', { text:'Meses vencidos sin enviar' }))), tb)));
+  }
+  // tabla
+  const tabla = h('table', { class:'tb-tab' + (tbMode ? ' tb-mode' : '') });
+  tabla.append(h('caption', { class:'sr', text:'Cargue por equipo y mes, resolución ' + res }));
+  tabla.append(h('thead', null, h('tr', null, h('th', { class:'rh', scope:'col', text:'Equipo' }),
+    m.cols.map(c => h('th', { scope:'col', title: c.venc ? 'Mes vencido' : 'Mes por vencer', text:tbMesTxt(c.m) })), h('th', { class:'sum', scope:'col', text:'Meses enviados' }))));
+  const body = h('tbody');
+  const ncol = m.cols.length + 2;
+  for (const mu of muns){
+    const fs = m.filas.filter(f => (f.e.municipio || 'Sin municipio') === mu);
+    if (!fs.length) continue;
+    body.append(h('tr', { class:'mun' }, h('th', { scope:'colgroup', colspan:String(ncol), text:mu })));
+    for (const f of fs){
+      const tr = h('tr', null, h('th', { class:'rh', scope:'row', text:f.e.nombre }));
+      f.cells.forEach(c => tr.append(h('td', { class:'c' }, tbCellEl(res, f.e, c))));
+      tr.append(h('td', { class:'sum', text: f.env + ' de ' + f.esp + ' meses enviados' }));
+      body.append(tr);
+    }
+  }
+  tabla.append(body);
+  const tEnv = m.cols.reduce((a, c) => a + c.env, 0), tEsp = m.cols.reduce((a, c) => a + c.esp, 0);
+  tabla.append(h('tfoot', null, h('tr', null, h('th', { class:'rh', scope:'row', text:'Enviados / esperados' }),
+    m.cols.map(c => h('td', { class:'sum', text: c.env + ' / ' + c.esp }, null)), h('td', { class:'sum', text: tEnv + ' / ' + tEsp }))));
+  wrap.append(tabla);
+  wrap.scrollLeft = sx; wrap.scrollTop = sy;
+}
+function tbCellEl(res, e, c){
+  const lab = e.nombre + ', ' + tbMesTxt(c.m) + ': ';
+  let cls, main, sub, desc, title = '';
+  if (c.t === 'env'){ cls = 'tb-env'; main = c.n + '/' + OBL.length; sub = 'Enviado'; desc = 'Enviado, ' + c.n + ' de ' + OBL.length + ' obligatorios'; }
+  else if (c.t === 'bor'){ cls = 'tb-bor'; main = c.n + '/' + OBL.length; sub = 'Borrador'; desc = 'Borrador, ' + c.n + ' de ' + OBL.length + ' obligatorios'; }
+  else if (c.t === 'na'){ cls = 'tb-na'; main = 'N/A'; sub = 'No aplica'; desc = 'No aplica' + (c.motivo ? '. Motivo: ' + c.motivo : ''); title = 'No aplica' + (c.motivo ? ': ' + c.motivo : ''); }
+  else if (c.t === 'venc'){ cls = 'tb-venc'; main = '—'; sub = 'Vencido'; desc = 'Sin reporte, mes vencido'; }
+  else { cls = 'tb-sin'; main = '—'; sub = 'Sin reporte'; desc = 'Sin reporte'; }
+  const inner = [h('span', { text:main }), h('small', { text:sub })];
+  const hasRep = c.t === 'env' || c.t === 'bor';
+  if (!tbMode && !hasRep) return h('div', { class:'tb-cell ' + cls, title: title || null, 'aria-label': lab + desc }, inner);
+  const key = res + '|' + e.id + '|' + c.m;
+  const b = h('button', { type:'button', class:'tb-cell ' + cls, 'data-k':key, title: title || null,
+    'aria-label': lab + desc + (tbMode ? (hasRep ? '. Con reporte: no se puede marcar No aplica' : c.t === 'na' ? '. Clic para quitar No aplica' : '. Clic para marcar No aplica') : '. Abrir en Reportar') }, inner);
+  b.addEventListener('click', () => tbClickCell(res, e, c));
+  return b;
+}
+function tbClickCell(res, e, c){
+  if (tbBusy) return;
+  const hasRep = c.t === 'env' || c.t === 'bor';
+  if (!tbMode){ if (hasRep) tbIrAReporte(res, e.id, c.m); return; }
+  if (hasRep){ tbSt('Una celda con reporte no se puede marcar No aplica.', 'err'); return; }
+  tbMarcar(res, e, c);
+}
+function tbIrAReporte(res, ebs, corte){
+  $('#sel-res').value = res; $('#sel-ebs').value = ebs; $('#inp-corte').value = corte;
+  onSelChange();
+  if (location.hash !== '#reportar') location.hash = '#reportar'; else showView();
+  window.scrollTo(0, 0);
+}
+async function tbMarcar(res, e, c){
+  const pin = $('#tb-na-pin').value.trim();
+  if (!pin){ tbSt('Escriba el PIN maestro para marcar o quitar No aplica.', 'err'); $('#tb-na-pin').focus(); return; }
+  const sb = window.portalSb;
+  if (!sb || typeof sb.rpc !== 'function'){ tbSt('Sin conexión con el servidor: no se pudo marcar.', 'err'); return; }
+  const marcar = c.t !== 'na';
+  const motivo = marcar ? $('#tb-na-motivo').value.trim().slice(0, 300) : '';
+  tbBusy = true; tbSt('Guardando…', '');
+  try {
+    const r = await sb.rpc('ebs_ind_marcar_no_aplica', { p_res:res, p_ebs:e.id, p_corte:c.m, p_marcar:marcar, p_motivo: motivo || null, p_pin:pin });
+    if (r && r.error) throw new Error(r.error.message || 'Error del servidor');
+    const d = r && r.data;
+    if (!d || d.ok !== true) throw new Error((d && d.error) || 'No se pudo guardar');
+    await tbRecargarConfig();
+    tbSt((marcar ? 'Marcado No aplica: ' : 'Quitado No aplica: ') + e.nombre + ', ' + tbMesTxt(c.m) + '.', 'ok');
+    const b = document.querySelector('[data-k="' + res + '|' + e.id + '|' + c.m + '"]'); if (b) b.focus();
+  } catch (err) {
+    tbSt('No se pudo guardar: ' + ((err && err.message) || err || 'error desconocido'), 'err');
+  } finally { tbBusy = false; }
+}
+async function tbRecargarConfig(){
+  if (!db) return;
+  const snap = await db.doc('config/ebs').get();
+  onConfig(snap);
+}
+function tbSetMode(on){
+  tbMode = on;
+  $('#tb-na-panel').hidden = !on;
+  $('#tb-na-btn').setAttribute('aria-expanded', on ? 'true' : 'false');
+  if (!on){ $('#tb-na-pin').value = ''; $('#tb-na-motivo').value = ''; }
+  tbSt(on ? 'Modo No aplica activo. Haga clic en una celda sin reporte.' : '', '');
+  renderTablero();
+  if (on) $('#tb-na-pin').focus(); else $('#tb-na-btn').focus();
+}
+async function tbDescargar(){
+  const res = $('#tb-res').value;
+  const m = res ? tbModel(res) : null;
+  if (!m || !m.meses.length){ tbSt('Esta resolución no tiene meses de seguimiento.', 'err'); return; }
+  if (!dl){ tbSt(DL_MSG, 'err'); return; }
+  let XL;
+  tbSt('Generando…', '');
+  try { XL = await loadXlsx(); } catch (err){ tbSt('No se pudo cargar el lector de Excel. Intente de nuevo.', 'err'); return; }
+  let buf;
+  try {
+    const txt = (c) => c.t === 'env' ? 'Enviado ' + c.n + '/' + OBL.length : c.t === 'bor' ? 'Borrador ' + c.n + '/' + OBL.length
+      : c.t === 'na' ? 'No aplica' + (c.motivo ? ': ' + c.motivo : '') : c.t === 'venc' ? 'Sin reporte (vencido)' : 'Sin reporte';
+    const aoa = [['Municipio', 'Equipo', 'Jefe'].concat(m.meses.map(tbMesTxt), ['Meses enviados', 'Meses esperados'])];
+    const muns = TB_MUN.concat([...new Set(cfg.equipos.map(e => e.municipio || 'Sin municipio'))].filter(x => !TB_MUN.includes(x)));
+    for (const mu of muns) for (const f of m.filas.filter(f => (f.e.municipio || 'Sin municipio') === mu))
+      aoa.push([mu, f.e.nombre, f.jefe || ''].concat(f.cells.map(txt), [f.env, f.esp]));
+    const tEnv = m.cols.reduce((a, c) => a + c.env, 0), tEsp = m.cols.reduce((a, c) => a + c.esp, 0);
+    aoa.push([]);
+    aoa.push(['', 'Estado del mes', ''].concat(m.cols.map(c => c.venc ? 'Vencido' : 'Por vencer'), ['', '']));
+    aoa.push(['', 'Enviados', ''].concat(m.cols.map(c => c.env), [tEnv, '']));
+    aoa.push(['', 'Esperados', ''].concat(m.cols.map(c => c.esp), ['', tEsp]));
+    const rowPct = aoa.length;
+    aoa.push(['', '% cumplimiento', ''].concat(m.cols.map(c => c.esp > 0 ? c.env / c.esp : ''), [tEsp > 0 ? tEnv / tEsp : '', '']));
+    aoa.push([]);
+    aoa.push(['Resolución: ' + res]);
+    aoa.push(['Esperados = meses de la lista menos No aplica. Mes vencido = anterior al mes actual (' + tbMesActual() + ').']);
+    const ws = XL.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch:13 }, { wch:32 }, { wch:26 }].concat(m.meses.map(() => ({ wch:22 })), [{ wch:15 }, { wch:15 }]);
+    for (let C = 3; C < 3 + m.meses.length + 1; C++){ const a = ws[XL.utils.encode_cell({ r:rowPct, c:C })]; if (a && a.t === 'n') a.z = '0.0%'; }
+    const wb = XL.utils.book_new();
+    XL.utils.book_append_sheet(wb, ws, 'Seguimiento');
+    buf = XL.write(wb, { bookType:'xlsx', type:'array' });
+  } catch (err){ tbSt('No se pudo generar el Excel: ' + ((err && err.message) || err), 'err'); return; }
+  const d = new Date(), f = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const filename = ('Seguimiento_EBS_' + res + '_' + f + '.xlsx').replace(/[^\w.\-]+/g, '_');
+  $('#tb-xlsx').disabled = true;
+  try { await dl.save({ filename, data: new Uint8Array(buf) }); tbSt('Excel enviado a descargas: ' + filename, 'ok'); }
+  catch (err){
+    const code = err && err.code;
+    if (code === 'declined') tbSt('La descarga no se realizó.', '');
+    else tbSt(code === 'host_unavailable' || code === 'unavailable' ? DL_MSG : 'No se pudo descargar: ' + ((err && err.message) || err || 'error desconocido'), 'err');
+  } finally { $('#tb-xlsx').disabled = false; }
+}
+
 // ---- configuración
 function renderCfgPanel(){
   if (!canCfg) return;
@@ -1162,7 +1497,7 @@ function xMerge(g, existing, ctx){
   const doc = { res: g.res, ebs: g.ebs, municipio: eq ? eq.municipio : '', corte: g.corte, jefe, autor: ctx.uid || null, estado, vals, actualizado: ctx.now };
   return { doc, oblDone, avisos, estado, nota };
 }
-let X_RANGOS = { '0272-2026': ['2026-07','2026-12'], '0212-2025': ['2025-05','2026-06'], '0800-2026': ['2026-12','2027-05'] };
+let X_RANGOS = { '0272-2026': ['2026-07','2026-12'], '0212-2025': ['2025-05','2026-06'], '0800-2026': ['2026-12','2027-05'], '1895-2023': ['2024-06','2024-12'] };
 const X_MAX_MESES = 24;
 function xRangoDefault(res){
   if (X_RANGOS[res]) return X_RANGOS[res].slice();
@@ -1563,6 +1898,14 @@ function onConfig(snap){
   cfg = c ? { equipos: c.equipos.map(e => ({ id:String(e.id), nombre:String(e.nombre || e.id), municipio:e.municipio || '' })),
               resoluciones: Array.isArray(c.resoluciones) && c.resoluciones.length ? c.resoluciones.map(String) : RES_DEF.slice() }
           : { equipos: defaultEquipos(), resoluciones: RES_DEF.slice() };
+  cfg.mesesSeg = {};
+  if (c && c.meses_seguimiento && typeof c.meses_seguimiento === 'object'){
+    for (const k of Object.keys(c.meses_seguimiento)){ const v = c.meses_seguimiento[k]; if (Array.isArray(v)) cfg.mesesSeg[k] = v.map(String); }
+  }
+  tbNa = new Map();
+  if (c && Array.isArray(c.no_aplica)){
+    for (const n of c.no_aplica){ if (n && n.res && n.ebs && n.corte) tbNa.set(n.res + '|' + n.ebs + '|' + n.corte, n.motivo ? String(n.motivo) : ''); }
+  }
   if (c && c.meses && typeof c.meses === 'object'){
     const nuevo = {};
     for (const k of Object.keys(c.meses)){
@@ -1612,6 +1955,10 @@ $('#frm').addEventListener('submit', (e) => e.preventDefault());
 $('#btn-borrador').addEventListener('click', () => guardar('borrador'));
 $('#btn-enviar').addEventListener('click', () => guardar('enviado'));
 for (const id of ['#c-res','#c-corte','#c-borr']) $(id).addEventListener('change', renderConsolidado);
+$('#tb-res').addEventListener('change', () => { tbSt('', ''); renderTablero(); });
+$('#tb-na-btn').addEventListener('click', () => tbSetMode(!tbMode));
+$('#tb-na-fin').addEventListener('click', () => tbSetMode(false));
+$('#tb-xlsx').addEventListener('click', tbDescargar);
 // la casilla de borradores de la descarga multiperiodo queda sincronizada con la de la vista
 $('#c-borr').addEventListener('change', () => { $('#m-borr').checked = $('#c-borr').checked; renderMulti(); });
 $('#m-borr').addEventListener('change', () => { $('#c-borr').checked = $('#m-borr').checked; renderConsolidado(); });
