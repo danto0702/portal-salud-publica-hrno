@@ -289,7 +289,7 @@ Fila 10+: datos reales
 ### 5. Indicadores_EBS.html (módulo público, sin login)
 **Ruta:** `INDICADORES EBS/Indicadores_EBS.html` · URL: `https://danto0702.github.io/portal-salud-publica-hrno/INDICADORES%20EBS/Indicadores_EBS.html`
 **Tecnología:** HTML + CSS + JS puro · supabase-js 2 (jsdelivr) + `../auth.js` (`window.portalSb`) · SheetJS local `../libs/xlsx.full.min.js`. **No llama a `portalVerificarSesion`** (es público, como `Consulta_Cuenta.html`).
-**Funciones:** Reportar (71 indicadores obligatorios por equipo y mes), Consolidado (por resolución y corte, CSV), Excel (plantilla por equipo con todos los meses y carga masiva).
+**Funciones:** Reportar (71 indicadores obligatorios por equipo y mes), Consolidado (por resolución y corte, CSV; además "Descargar consolidado de varios periodos": .xlsx de 4 hojas y CSV con todos los cortes o un rango, solo lectura sobre los reportes ya cargados, sin tocar la base; SheetJS comunitario no escribe negrita ni fila fija), Excel (plantilla por equipo con todos los meses y carga masiva).
 **Backend (proyecto Supabase `wttljozqyaxlzilomnef`, migración `ebs_indicadores_modulo`):**
 - Tablas con RLS y **sin políticas** (anon/authenticated sin privilegios): `ebs_ind_equipos` (21 equipos, `pin_hash` bcrypt), `ebs_ind_config` (`resoluciones`, `meses`, `pin_maestro_hash`), `ebs_ind_reportes`, `ebs_ind_bitacora`; vista `ebs_ind_valores_v` (un renglón por indicador, solo para análisis del coordinador).
 - Todo el acceso público va por RPC `SECURITY DEFINER`: `ebs_ind_config_publica()`, `ebs_ind_reportes_publicos(p_res)`, `ebs_ind_guardar(p_clave, p_data, p_pin)`.

@@ -188,6 +188,23 @@ tbody tr:last-child td{border-bottom:0}
   </div>
   <div class="tw"><table id="t-ind"><thead><tr><th class="r">N.º</th><th>Componente</th><th>Indicador</th><th class="r">Σ numerador</th><th class="r">Σ denominador</th><th class="r">Resultado</th><th class="r">Equipos que reportaron</th></tr></thead><tbody></tbody></table></div>
   <details class="sec"><summary>Detalle por equipo</summary><div class="inner"><div class="tw" id="t-mat"></div></div></details>
+  <div class="xpanel" id="m-panel">
+    <h2 style="margin:0 0 4px">Descargar consolidado de varios periodos</h2>
+    <p class="info">Un solo archivo con todos los cortes registrados (o un rango), por resolución y por equipo. Solo lee los reportes ya cargados; no modifica ningún dato.</p>
+    <div class="xgrid">
+      <div class="field"><label for="m-res">Resolución</label><select id="m-res"><option value="">Todas</option></select></div>
+      <div class="field"><label for="m-modo">Periodo</label><select id="m-modo"><option value="todos">Todos los cortes registrados</option><option value="rango">Rango de cortes</option></select></div>
+      <div class="field" id="m-f-desde" hidden><label for="m-desde">Desde (mes)</label><input id="m-desde" type="month"></div>
+      <div class="field" id="m-f-hasta" hidden><label for="m-hasta">Hasta (mes)</label><input id="m-hasta" type="month"></div>
+    </div>
+    <div class="chk"><input type="checkbox" id="m-borr"><label for="m-borr">Incluir borradores</label></div>
+    <p class="info" id="m-conteo" role="status" aria-live="polite"></p>
+    <div class="actions" style="margin-top:0">
+      <button type="button" class="btn primary" id="m-xlsx" disabled>Descargar Excel (todos los periodos)</button>
+      <button type="button" class="btn" id="m-csv" disabled>Descargar CSV (todos los periodos)</button>
+    </div>
+    <div class="status" id="m-status" role="status" aria-live="polite"></div>
+  </div>
 </section>
 <section id="v-excel" aria-labelledby="h-xl" hidden>
   <h2 id="h-xl" class="sr">Excel (carga masiva)</h2>
@@ -709,7 +726,11 @@ function consolidar(res, corte, incl){
   const order = cfg.equipos.map(e => e.id);
   const reps = [...reports.values()].filter(r => r.res === res && r.corte === corte && (r.estado === 'enviado' || (incl && r.estado === 'borrador')))
     .sort((a,b) => (order.indexOf(a.ebs) + 1 || 999) - (order.indexOf(b.ebs) + 1 || 999));
-  const rows = IND.map(i => {
+  return { reps, rows: consolidarReps(reps) };
+}
+// Suma de los reportes recibidos (ya filtrados) por indicador. Misma lógica para un corte o para varios.
+function consolidarReps(reps){
+  return IND.map(i => {
     let sn = 0, sd = 0, k = 0;
     for (const r of reps){
       const v = r.vals && r.vals[i.n];
@@ -719,7 +740,6 @@ function consolidar(res, corte, incl){
     }
     return { i, sn, sd, k };
   });
-  return { reps, rows };
 }
 function resultTxt(row){
   if (!row.k) return '—';
@@ -732,6 +752,7 @@ function badge(estado){
 function td(label, content, cls){ return h('td', {'data-label':label, class:cls || null}, content); }
 function renderConsolidado(){
   if (!$('#c-res')) return;
+  renderMulti();
   const res = $('#c-res').value, corte = $('#c-corte').value, incl = $('#c-borr').checked;
   const tb = $('#t-cumpl tbody'); tb.textContent = '';
   const ti = $('#t-ind tbody'); ti.textContent = '';
@@ -813,6 +834,173 @@ async function copiar(){
     await navigator.clipboard.writeText(buildCsv(res, corte, incl));
     setStatus($('#c-status'), 'CSV copiado al portapapeles.', 'ok');
   } catch (err) { setStatus($('#c-status'), 'No se pudo copiar. Seleccione el contenido manualmente o use Descargar CSV.', 'err'); }
+}
+
+// ---- consolidado de varios periodos (solo lectura sobre los reportes ya cargados)
+const MES_RE = /^\d{4}-\d{2}$/;
+function resOrden(list){
+  const o = cfg.resoluciones;
+  return list.slice().sort((a, b) => ((o.indexOf(a) + 1) || 999) - ((o.indexOf(b) + 1) || 999) || (a < b ? -1 : a > b ? 1 : 0));
+}
+function multiOpts(){
+  const modo = $('#m-modo').value;
+  return { res: $('#m-res').value, rango: modo === 'rango', desde: modo === 'rango' ? $('#m-desde').value : '', hasta: modo === 'rango' ? $('#m-hasta').value : '', incl: $('#m-borr').checked };
+}
+// Reportes que entran en la descarga + todos los reportes (cualquier estado) de esos cortes, para el resumen y la matriz.
+function multiScope(o){
+  const enRango = (r) => r && r.res && MES_RE.test(r.corte || '') && (r.estado === 'enviado' || r.estado === 'borrador')
+    && (!o.res || r.res === o.res) && (!o.desde || r.corte >= o.desde) && (!o.hasta || r.corte <= o.hasta);
+  const todos = [...reports.values()].filter(enRango);
+  const reps = todos.filter(r => r.estado === 'enviado' || o.incl);
+  const ck = new Set(reps.map(r => r.res + '|' + r.corte));
+  const resList = resOrden([...new Set(reps.map(r => r.res))]);
+  const cortes = [...new Set(reps.map(r => r.corte))].sort();
+  return { reps, todos: todos.filter(r => ck.has(r.res + '|' + r.corte)), resList, cortes };
+}
+function multiGroups(sc){ // -> [{res, corte, reps}] ordenado por resolución y corte
+  const g = new Map();
+  for (const r of sc.reps){ const k = r.res + '|' + r.corte; if (!g.has(k)) g.set(k, { res: r.res, corte: r.corte, reps: [] }); g.get(k).reps.push(r); }
+  const order = cfg.equipos.map(e => e.id), idx = (r) => (order.indexOf(r.ebs) + 1) || 999;
+  for (const x of g.values()) x.reps.sort((a, b) => idx(a) - idx(b));
+  const rord = sc.resList;
+  return [...g.values()].sort((a, b) => (rord.indexOf(a.res) - rord.indexOf(b.res)) || (a.corte < b.corte ? -1 : a.corte > b.corte ? 1 : 0));
+}
+const r1 = (x) => Math.round(x * 10) / 10;
+function detalleVals(r, i){
+  const v = r.vals && r.vals[i.n];
+  if (!v || (v.num == null && v.den == null && !v.obs)) return null;
+  const resu = (v.num != null && (isNum(i) || (v.den != null && v.den > 0))) ? (isNum(i) ? v.num : r1(v.num / v.den * 100)) : null;
+  return { v, resu };
+}
+const ESTADO_TXT = { enviado:'Enviado', borrador:'Borrador' };
+function buildMultiSheets(sc){
+  const total = cfg.equipos.length;
+  const groups = multiGroups(sc);
+  // Resumen por periodo
+  const resumen = [['Resolución','Corte','Equipos con reporte enviado','Total de equipos','Equipos en borrador','Equipos sin reporte','% de cumplimiento']];
+  for (const g of groups){
+    const all = sc.todos.filter(r => r.res === g.res && r.corte === g.corte);
+    const env = all.filter(r => r.estado === 'enviado').length, bor = all.filter(r => r.estado === 'borrador').length;
+    resumen.push([g.res, g.corte, env, total, bor, Math.max(0, total - env - bor), total ? r1(env / total * 100) : null]);
+  }
+  // Consolidado por periodo
+  const cons = [['Resolución','Corte','N.º','Componente','Indicador','Tipo','Σ numerador','Σ denominador','Resultado','Equipos que reportaron']];
+  for (const g of groups){
+    for (const row of consolidarReps(g.reps)){
+      const i = row.i, num = isNum(i);
+      cons.push([g.res, g.corte, i.n, compLabel(i), i.ind, num ? 'Número' : '%',
+        row.k ? row.sn : null, num || !row.k ? null : row.sd,
+        !row.k ? null : num ? row.sn : (row.sd > 0 ? r1(row.sn / row.sd * 100) : null), row.k]);
+    }
+  }
+  // Detalle por equipo
+  const det = [['Resolución','Corte','ID equipo','Equipo','Municipio','Jefe','Estado','Fecha de actualización','N.º','Indicador','Numerador','Denominador','Resultado','Observación']];
+  for (const g of groups) for (const r of g.reps) for (const i of IND){
+    const d = detalleVals(r, i); if (!d) continue;
+    det.push([g.res, g.corte, r.ebs, equipoNombre(r.ebs), r.municipio || '', r.jefe || '', ESTADO_TXT[r.estado] || r.estado, fmtFecha(r.actualizado),
+      i.n, i.ind, d.v.num != null ? d.v.num : null, isNum(i) ? null : (d.v.den != null ? d.v.den : null), d.resu, d.v.obs || '']);
+  }
+  // Matriz equipo x periodo
+  const mat = [['Resolución','ID equipo','Equipo','Municipio'].concat(sc.cortes)];
+  const idsExtra = [...new Set(sc.todos.map(r => r.ebs))].filter(id => !cfg.equipos.some(e => e.id === id));
+  const eqs = cfg.equipos.concat(idsExtra.map(id => ({ id, nombre:id, municipio:'' })));
+  for (const res of sc.resList) for (const e of eqs){
+    const row = [res, e.id, e.nombre, e.municipio || ''];
+    for (const c of sc.cortes){
+      const r = sc.todos.find(x => x.res === res && x.corte === c && x.ebs === e.id);
+      row.push(r ? ESTADO_TXT[r.estado] : 'Sin reporte');
+    }
+    mat.push(row);
+  }
+  return { resumen, cons, det, mat };
+}
+function buildMultiCsv(sc){
+  const L = [['resolucion','corte','equipo','municipio','jefe','estado','n','indicador','numerador','denominador','resultado','observacion'].join(';')];
+  for (const g of multiGroups(sc)) for (const r of g.reps) for (const i of IND){
+    const d = detalleVals(r, i); if (!d) continue;
+    const resu = d.resu == null ? '' : isNum(i) ? d.resu : pctRaw(d.v.num, d.v.den);
+    L.push([cft(g.res), cft(g.corte), cft(equipoNombre(r.ebs)), cft(r.municipio), cft(r.jefe), cft(r.estado), i.n, cft(i.ind), cfn(d.v.num), cfn(d.v.den), cfn(resu), cft(d.v.obs)].join(';'));
+  }
+  return L.join('\r\n');
+}
+function multiName(o, sc, ext){
+  const desde = o.desde || sc.cortes[0] || 'sin-datos', hasta = o.hasta || sc.cortes[sc.cortes.length - 1] || 'sin-datos';
+  return ('Indicadores_EBS_consolidado_' + (o.res || 'todas') + '_' + desde + '_' + hasta + '.' + ext).replace(/[^\w.\-]+/g, '_');
+}
+const mst = (m, k) => setStatus($('#m-status'), m, k);
+function renderMulti(){
+  if (!$('#m-res')) return;
+  const sel = $('#m-res'), prev = sel.value;
+  const lista = resOrden([...new Set(cfg.resoluciones.concat([...reports.values()].map(r => r && r.res).filter(Boolean)))]);
+  if (sel.dataset.k !== lista.join('|')){
+    sel.dataset.k = lista.join('|'); sel.textContent = '';
+    sel.append(h('option', {value:'', text:'Todas'}));
+    for (const r of lista) sel.append(h('option', {value:r, text:r}));
+    sel.value = lista.includes(prev) ? prev : '';
+  }
+  const rango = $('#m-modo').value === 'rango';
+  $('#m-f-desde').hidden = $('#m-f-hasta').hidden = !rango;
+  const o = multiOpts();
+  const c = $('#m-conteo');
+  if (o.desde && o.hasta && o.desde > o.hasta){
+    c.textContent = 'El mes inicial no puede ser posterior al final.';
+    $('#m-xlsx').disabled = $('#m-csv').disabled = true; return;
+  }
+  const sc = multiScope(o);
+  const nr = sc.reps.length, nc = sc.cortes.length;
+  c.textContent = nr
+    ? 'Entran en la descarga ' + nr + (nr === 1 ? ' reporte' : ' reportes') + ' de ' + nc + (nc === 1 ? ' corte' : ' cortes') + ' (' + sc.cortes[0] + (nc > 1 ? ' a ' + sc.cortes[nc - 1] : '') + ').'
+    : 'No hay reportes ' + (o.incl ? '' : 'enviados ') + 'para estos filtros.';
+  $('#m-xlsx').disabled = $('#m-csv').disabled = !nr || !dl;
+}
+function multiGuard(){
+  if (!dl){ mst(DL_MSG, 'err'); return null; }
+  const o = multiOpts();
+  if (o.desde && o.hasta && o.desde > o.hasta){ mst('El mes inicial no puede ser posterior al final.', 'err'); $('#m-desde').focus(); return null; }
+  const sc = multiScope(o);
+  if (!sc.reps.length){ mst('No hay reportes para estos filtros.', 'err'); return null; }
+  return { o, sc };
+}
+async function multiSave(filename, data, okMsg){
+  $('#m-xlsx').disabled = $('#m-csv').disabled = true;
+  try { await dl.save({ filename, data }); mst(okMsg + ' ' + filename, 'ok'); }
+  catch (err){
+    const code = err && err.code;
+    if (code === 'declined') mst('La descarga no se realizó.', '');
+    else if (code === 'host_unavailable' || code === 'unavailable') mst(DL_MSG, 'err');
+    else mst('No se pudo descargar: ' + ((err && err.message) || err || 'error desconocido'), 'err');
+  } finally { renderMulti(); }
+}
+async function multiXlsx(){
+  const g = multiGuard(); if (!g) return;
+  let XL;
+  mst('Generando…', '');
+  try { XL = await loadXlsx(); } catch (err){ mst('No se pudo cargar el lector de Excel. Intente de nuevo.', 'err'); return; }
+  let buf;
+  try {
+    const sh = buildMultiSheets(g.sc);
+    const wb = XL.utils.book_new();
+    const add = (name, aoa, w, pct, ints) => {
+      const ws = XL.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = w.map(x => ({ wch: x }));
+      ws['!autofilter'] = { ref: XL.utils.encode_range({ s:{r:0,c:0}, e:{r:aoa.length - 1, c:aoa[0].length - 1} }) };
+      for (let R = 1; R < aoa.length; R++){
+        for (const c of pct){ const a = ws[XL.utils.encode_cell({r:R, c})]; if (a && a.t === 'n') a.z = '0.0'; }
+        for (const c of ints){ const a = ws[XL.utils.encode_cell({r:R, c})]; if (a && a.t === 'n') a.z = '#,##0'; }
+      }
+      XL.utils.book_append_sheet(wb, ws, name);
+    };
+    add('Resumen por periodo', sh.resumen, [13, 10, 18, 14, 16, 16, 16], [6], [2,3,4,5]);
+    add('Consolidado por periodo', sh.cons, [13, 10, 7, 26, 60, 9, 14, 14, 12, 14], [8], [6,7,9]);
+    add('Detalle por equipo', sh.det, [13, 10, 10, 26, 16, 26, 11, 20, 7, 60, 12, 12, 11, 40], [12], [10,11]);
+    add('Matriz equipo x periodo', sh.mat, [13, 10, 26, 16].concat(g.sc.cortes.map(() => 13)), [], []);
+    buf = XL.write(wb, { bookType:'xlsx', type:'array' });
+  } catch (err){ mst('No se pudo generar el Excel: ' + ((err && err.message) || err), 'err'); return; }
+  await multiSave(multiName(g.o, g.sc, 'xlsx'), new Uint8Array(buf), 'Excel enviado a descargas:');
+}
+async function multiCsv(){
+  const g = multiGuard(); if (!g) return;
+  await multiSave(multiName(g.o, g.sc, 'csv'), '\uFEFF' + buildMultiCsv(g.sc), 'CSV enviado a descargas:');
 }
 
 // ---- configuración
@@ -1396,6 +1584,7 @@ async function use(name){
 async function init(){
   db = await use('db'); user = await use('user'); dl = await use('downloads');
   if (dl) $('#b-desc').hidden = false;
+  renderMulti();
   xRefreshDl();
   if (user){
     try { uid = (await user.id()) || null; } catch (e) {}
@@ -1423,6 +1612,12 @@ $('#frm').addEventListener('submit', (e) => e.preventDefault());
 $('#btn-borrador').addEventListener('click', () => guardar('borrador'));
 $('#btn-enviar').addEventListener('click', () => guardar('enviado'));
 for (const id of ['#c-res','#c-corte','#c-borr']) $(id).addEventListener('change', renderConsolidado);
+// la casilla de borradores de la descarga multiperiodo queda sincronizada con la de la vista
+$('#c-borr').addEventListener('change', () => { $('#m-borr').checked = $('#c-borr').checked; renderMulti(); });
+$('#m-borr').addEventListener('change', () => { $('#c-borr').checked = $('#m-borr').checked; renderConsolidado(); });
+for (const id of ['#m-res','#m-modo','#m-desde','#m-hasta']) $(id).addEventListener('change', renderMulti);
+$('#m-xlsx').addEventListener('click', multiXlsx);
+$('#m-csv').addEventListener('click', multiCsv);
 $('#b-desc').addEventListener('click', descargar);
 $('#b-copy').addEventListener('click', copiar);
 xInit();
