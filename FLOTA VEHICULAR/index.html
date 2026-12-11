@@ -267,6 +267,16 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}
 
 /* Cada firmante del informe, en una línea: casilla, quién es, y el rótulo
    con el que firma. */
+/* Avance de la descarga del expediente. Un mes son unos minutos y cientos de
+   megas: sin una barra, parece que se colgó. */
+.barra-exp{
+  height:5px;border-radius:999px;background:var(--surface-3);overflow:hidden;
+}
+.barra-exp>div{
+  height:100%;width:0;border-radius:999px;background:var(--azul);
+  transition:width .25s ease;
+}
+
 .firmante-fila{
   display:flex;align-items:center;gap:.6rem;padding:.45rem .2rem;
   border-bottom:1px solid var(--border);

@@ -18,7 +18,7 @@
  * peticiones e ignora en silencio lo que no entiende — un campo que no se
  * guarda y ningún mensaje de error. Por eso se comprueba y se avisa.
  */
-const VERSION_API_REQUERIDA = 21;
+const VERSION_API_REQUERIDA = 22;
 
 const esLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API = localStorage.getItem('flota_api') ||
@@ -3308,7 +3308,9 @@ function pintarTrayectos() {
         <button class="btn sec sm" onclick="modalInforme()"
           title="Documento firmado, con número y cifras de todo el período">Informe</button>
         <button class="btn sec sm" onclick="verInformesEmitidos()"
-          title="Volver a descargar un informe ya emitido">Emitidos</button>` : ''))}
+          title="Volver a descargar un informe ya emitido">Emitidos</button>
+        <button class="btn sec sm" onclick="modalExpediente()"
+          title="Un mes entero en un ZIP, con todas las fotografías">Expediente</button>` : ''))}
       <div class="fila">
         <div><label class="lb">Vehículo</label>
           <select class="inp" onchange="filtrarTrayectos('vehiculo',this.value)">
@@ -5625,6 +5627,309 @@ function pdfInforme(inf) {
   // carpeta de Descargas, uno pisando al otro, serían el mismo problema.
   doc.save(`${inf.consecutivo}${(inf.version || 1) > 1 ? `_v${inf.version}` : ''}`
          + `_${inf.desde}_a_${inf.hasta}.pdf`);
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EXPEDIENTE DEL PERÍODO (D47)
+//
+// Un mes entero en un ZIP: los datos, el informe firmado y TODAS las
+// fotografías de salida y llegada, en carpetas por vehículo.
+//
+// Sirve para dos cosas a la vez, y por eso existe:
+//
+//   · es el soporte completo de la cuenta de cobro de ese mes;
+//   · y es lo que permite borrar las fotografías de la base sin perder nada.
+//     Las fotos se comieron 472 de los 500 MB que da el plan, y son el
+//     soporte de un pago: borrarlas sin tenerlas guardadas sería destruirlo.
+//
+// Las fotos se bajan por páginas de quince. De un golpe serían unos 130 MB y
+// ni el servidor las entrega ni el teléfono las aguanta.
+// ═══════════════════════════════════════════════════════════════════════════
+
+let expPeriodos = [];
+let expCancelar = false;
+
+async function modalExpediente() {
+  try { expPeriodos = await api('/api/expediente/periodos'); }
+  catch (e) { return aviso(e.message, 'mal', 'No se pudo abrir'); }
+  if (!expPeriodos.length) return aviso('Todavía no hay viajes que archivar', 'avi');
+
+  abrirModal('Expediente del período', `
+    <p style="font-size:.82rem;color:var(--muted);margin:0 0 .9rem">
+      Un mes entero en un archivo comprimido: los viajes, lo programado, las
+      novedades, las averías, los checklists, la auditoría, el informe firmado
+      y <b>todas las fotografías</b>. Es el soporte completo de ese mes.
+    </p>
+    <div class="campo"><label class="lb">Mes</label>
+      <select class="inp" id="exp-periodo" onchange="verResumenExpediente()">
+        ${expPeriodos.map((p, i) => `<option value="${p.periodo}" ${i ? '' : 'selected'}>
+          ${esc(nombreMes(p.periodo))} — ${p.viajes} viaje(s), ${p.fotos} foto(s)${
+            p.liberado_en ? ' · espacio ya liberado'
+              : p.descargado_en ? ' · ya descargado' : ''}</option>`).join('')}
+      </select></div>
+    <div id="exp-resumen" class="cargando">Consultando...</div>`,
+    `<button class="btn sec" onclick="cerrarModal()">Cerrar</button>
+     <button class="btn" id="exp-btn" onclick="bajarExpediente()">Descargar expediente</button>`);
+  verResumenExpediente();
+}
+
+const nombreMes = (p) => {
+  const [a, m] = p.split('-');
+  return new Date(`${a}-${m}-15T12:00:00`)
+    .toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+};
+const mb = (bytes) => (Number(bytes || 0) / 1048576).toFixed(1);
+
+async function verResumenExpediente() {
+  const periodo = $('#exp-periodo').value;
+  $('#exp-resumen').className = 'cargando';
+  $('#exp-resumen').textContent = 'Consultando...';
+  let r;
+  try { r = await api('/api/expediente/resumen?periodo=' + periodo); }
+  catch (e) { $('#exp-resumen').className = 'nota avi';
+              return $('#exp-resumen').textContent = e.message; }
+  window._exp = r;
+
+  const ya = r.ultimo_expediente;
+  $('#exp-resumen').className = '';
+  $('#exp-resumen').innerHTML = `
+    <div class="tabla-env" style="border:0"><table><tbody>
+      <tr><td>Viajes</td><td style="text-align:right"><b>${num(r.viajes)}</b>${
+        r.anulados ? ` <span class="etq gris">${r.anulados} anulado(s)</span>` : ''}</td></tr>
+      <tr><td>Días programados</td><td style="text-align:right"><b>${num(r.itinerarios)}</b></td></tr>
+      <tr><td>Fotografías</td><td style="text-align:right"><b>${num(r.fotos)}</b></td></tr>
+      <tr><td>Tamaño de la descarga</td><td style="text-align:right"><b>${mb(r.bytes_fotos)} MB</b></td></tr>
+    </tbody></table></div>
+    ${r.bytes_fotos > 220 * 1048576 ? `<div class="nota avi" style="margin-top:.6rem">
+      Son más de 200 MB. Hágalo desde un computador, no desde el teléfono.</div>` : ''}
+    ${ya ? `<div class="nota" style="margin-top:.6rem">
+      Ya se descargó el ${fechaHora(ya.ts)} por <b>${esc(ya.generado_por_usuario || '—')}</b>,
+      con ${num(ya.fotos)} foto(s).
+      ${ya.fotos_liberadas_en
+        ? `<br><b>El espacio ya se liberó</b> el ${fechaHora(ya.fotos_liberadas_en)}:
+           se borraron ${num(ya.fotos_liberadas)} fotografía(s) de la base.`
+        : r.fotos ? `<br><button class="btn sm rojo" style="margin-top:.5rem"
+             onclick="modalLiberarEspacio('${r.periodo}')">Liberar el espacio de este mes</button>`
+          : ''}</div>` : ''}
+    <div id="exp-avance" style="display:none;margin-top:.8rem">
+      <div class="barra-exp"><div id="exp-barra"></div></div>
+      <p id="exp-paso" style="font-size:.76rem;color:var(--muted);margin:.4rem 0 0"></p>
+    </div>`;
+}
+
+/**
+ * Arma el ZIP.
+ *
+ * Las fotos se piden por páginas y se van metiendo al archivo una por una: no
+ * se acumula el mes entero en memoria antes de empezar. Si la descarga se
+ * corta, lo que hay se guarda igual y el registro dice cuántas fotos trae —el
+ * servidor no deja liberar el espacio de un expediente incompleto—.
+ */
+async function bajarExpediente() {
+  const r = window._exp;
+  if (!r) return;
+  const btn = $('#exp-btn');
+  btn.disabled = true; btn.textContent = 'Preparando...';
+  expCancelar = false;
+  $('#exp-avance').style.display = '';
+  const paso = (t, pct) => {
+    $('#exp-paso').textContent = t;
+    $('#exp-barra').style.width = Math.round(pct) + '%';
+  };
+
+  try {
+    const zip = new JSZip();
+    const raiz = zip.folder(`EXPEDIENTE-${r.periodo}`);
+
+    paso('Bajando los datos del mes...', 2);
+    const d = await api('/api/expediente/datos?periodo=' + r.periodo);
+
+    const datos = raiz.folder('datos');
+    datos.file('viajes.csv', aCsv(COLS_VIAJES, d.viajes));
+    datos.file('itinerario.csv', aCsv(COLS_ITIN, d.itinerario));
+    datos.file('novedades.csv', aCsv(COLS_NOV, d.novedades));
+    datos.file('averias.csv', aCsv(COLS_AVE, d.averias));
+    datos.file('checklists.csv', aCsv(COLS_CHK, d.checklists));
+    datos.file('auditoria.csv', aCsv(COLS_AUD, d.auditoria));
+
+    // Las fotos, por páginas. Es el 99 % del peso y del tiempo.
+    const fotos = raiz.folder('fotos');
+    let bajadas = 0, bytes = 0;
+    for (let p = 0; p < r.paginas; p++) {
+      if (expCancelar) break;
+      const lote = await api(`/api/expediente/fotos?periodo=${r.periodo}&pagina=${p}`);
+      for (const f of lote.fotos) {
+        const ext = (f.mime || '').includes('png') ? 'png' : 'jpg';
+        const placa = (f.placa || 'SIN-PLACA').replace(/[^\w-]/g, '');
+        const nombre = `${f.fecha_operacion}_${f.consecutivo || 'sin-consecutivo'}`
+                     + `_${f.momento}.${ext}`;
+        fotos.folder(placa).file(nombre, f.datos, { base64: true });
+        bajadas++; bytes += f.bytes || 0;
+      }
+      paso(`Fotografías: ${bajadas} de ${r.fotos}`, 5 + (bajadas / Math.max(r.fotos, 1)) * 80);
+    }
+
+    raiz.file('LEEME.txt', leemeExpediente(r, d, bajadas, bytes));
+
+    paso('Comprimiendo...', 90);
+    const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE',
+      compressionOptions: { level: 1 } },   // las fotos ya vienen comprimidas
+      (m) => paso(`Comprimiendo... ${Math.round(m.percent)} %`, 90 + m.percent * 0.09));
+
+    const archivo = `EXPEDIENTE-${r.periodo}.zip`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = archivo; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+    // Queda la constancia: es lo que después autoriza a liberar el espacio.
+    await api('/api/expediente', { metodo: 'POST', cuerpo: {
+      periodo: r.periodo, archivo, viajes: d.viajes.length,
+      fotos: bajadas, bytes_fotos: bytes } });
+
+    paso(`Listo: ${bajadas} fotografía(s), ${mb(bytes)} MB`, 100);
+    aviso(`Expediente de ${nombreMes(r.periodo)} descargado`, 'ok', 'Listo');
+    await verResumenExpediente();
+  } catch (e) {
+    aviso(e.message, 'mal', 'No se pudo completar el expediente');
+  }
+  btn.disabled = false; btn.textContent = 'Descargar expediente';
+}
+
+const COLS_VIAJES = [
+  ['Consecutivo', 'consecutivo'], ['Fecha', 'fecha_operacion'], ['Estado', 'estado'],
+  ['Placa', 'placa'], ['Conductor', 'conductor'], ['Tipo de jornada', 'tipo_jornada'],
+  ['Tripulantes', 'num_tripulantes'], ['Nombres a bordo', 'tripulantes'],
+  ['Municipio de salida', 'municipio_salida'], ['Lugar de salida', 'lugar_salida'],
+  ['Hora de salida', 'ts_salida'], ['Hora de salida (celular)', 'ts_salida_disp'],
+  ['Lat salida', 'lat_salida'], ['Lon salida', 'lon_salida'],
+  ['Precisión salida (m)', 'precision_salida'], ['Origen salida', 'origen_salida'],
+  ['Km inicial', 'km_inicial'],
+  ['Municipio de llegada', 'municipio_llegada'], ['Lugar de llegada', 'lugar_llegada'],
+  ['Hora de llegada', 'ts_llegada'], ['Hora de llegada (celular)', 'ts_llegada_disp'],
+  ['Lat llegada', 'lat_llegada'], ['Lon llegada', 'lon_llegada'],
+  ['Precisión llegada (m)', 'precision_llegada'], ['Origen llegada', 'origen_llegada'],
+  ['Km final', 'km_final'], ['Fotografías', 'num_fotos'],
+  ['Observaciones', 'observaciones'], ['Anulado por', 'anulado_por_usuario'],
+  ['Motivo de anulación', 'motivo_anulacion'], ['Creado en', 'creado_en'],
+];
+const COLS_ITIN = [
+  ['Fecha', 'fecha'], ['Placa', 'placa'], ['Conductor', 'conductor'],
+  ['Tipo de jornada', 'tipo_jornada'], ['Municipio', 'municipio'], ['Destino', 'destino'],
+  ['Estado', 'estado'], ['Observaciones', 'observaciones'],
+  ['Programado por', 'creado_por_usuario'], ['Creado en', 'creado_en'],
+];
+const COLS_NOV = [
+  ['Fecha', 'ts_evento'], ['Tipo', 'tipo'], ['Gravedad', 'gravedad'], ['Placa', 'placa'],
+  ['Reporta', 'reporta'], ['Municipio', 'municipio'], ['Lugar', 'lugar'],
+  ['Qué pasó', 'descripcion'], ['Qué se hizo', 'accion'], ['Estado', 'estado'],
+];
+const COLS_AVE = [
+  ['Placa', 'placa'], ['Causa', 'causa'], ['Desde', 'fecha_inicio'], ['Hasta', 'fecha_fin'],
+  ['Descripción', 'descripcion'], ['Taller', 'taller'], ['Km', 'km_evento'],
+  ['Registrado por', 'registrado_por_usuario'], ['Motivo del cierre', 'motivo_cierre'],
+];
+const COLS_CHK = [
+  ['Fecha', 'ts'], ['Placa', 'placa'], ['Viaje', 'consecutivo'],
+  ['Completo', 'completo'], ['Detalle', 'detalle'],
+];
+const COLS_AUD = [
+  ['Cuándo', 'ts'], ['Usuario', 'usuario'], ['Nombre', 'nombre'], ['Rol', 'rol'],
+  ['Acción', 'accion'], ['Sobre', 'entidad'], ['Ficha', 'entidad_id'], ['Detalle', 'valor_despues'],
+];
+
+/** CSV con punto y coma y BOM, que es como lo abre Excel en español. */
+function aCsv(cols, filas) {
+  const esc1 = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  return '﻿' + [cols.map(c => esc1(c[0])).join(';')]
+    .concat(filas.map(f => cols.map(c => esc1(f[c[1]])).join(';')))
+    .join('\r\n');
+}
+
+function leemeExpediente(r, d, fotos, bytes) {
+  const completo = fotos >= r.fotos;
+  return [
+    `EXPEDIENTE DE ${nombreMes(r.periodo).toUpperCase()}`,
+    'Flota Vehicular · Misión Médica',
+    'Desarrollado por PascalIA para la ESE Hospital Regional Noroccidental',
+    '',
+    `Generado el ${new Date().toLocaleString('es-CO')} por ${sesion.usuario}.`,
+    `Período: del ${r.desde} al ${r.hasta}.`,
+    '',
+    'CONTENIDO',
+    `  datos/viajes.csv       ${d.viajes.length} viaje(s) con horas, lugares,`,
+    '                         kilometrajes, tripulantes y coordenadas.',
+    `  datos/itinerario.csv   ${d.itinerario.length} día(s) programado(s).`,
+    `  datos/novedades.csv    ${d.novedades.length} novedad(es) reportada(s).`,
+    `  datos/averias.csv      ${d.averias.length} período(s) fuera de servicio.`,
+    `  datos/checklists.csv   ${d.checklists.length} revisión(es) de vehículo.`,
+    `  datos/auditoria.csv    ${d.auditoria.length} movimiento(s) registrado(s).`,
+    `  fotos/<PLACA>/         ${fotos} fotografía(s), ${mb(bytes)} MB.`,
+    '',
+    'LAS FOTOGRAFÍAS',
+    '  Una carpeta por vehículo. Cada archivo se llama con la fecha, el',
+    '  consecutivo del viaje y el momento:',
+    '',
+    '      fotos/GUR-735/2026-09-14_TR-2026-000123_salida.jpg',
+    '',
+    '  Las tomadas con Timemark llevan estampadas encima la fecha, la hora y',
+    '  la ubicación. La hora que vale para el soporte es la del servidor, que',
+    '  está en datos/viajes.csv.',
+    '',
+    completo
+      ? 'ESTE EXPEDIENTE ESTÁ COMPLETO: trae todas las fotografías del período.'
+      : `ATENCIÓN: INCOMPLETO. El período tiene ${r.fotos} fotografía(s) y aquí`
+        + `\n  solo vinieron ${fotos}. La descarga se interrumpió. Vuelva a bajarlo`
+        + '\n  antes de usarlo como soporte.',
+    '',
+    'Los CSV usan punto y coma y vienen con marca de orden de bytes, para que',
+    'Excel en español los abra con los acentos bien y cada dato en su columna.',
+  ].join('\n');
+}
+
+/**
+ * Borrar las fotografías de un mes ya archivado.
+ *
+ * Es lo único de toda la aplicación que destruye un soporte de pago, así que
+ * se pide escribir el período a mano. El servidor comprueba además que el
+ * expediente exista y esté completo: aquí no se decide nada, solo se avisa.
+ */
+function modalLiberarEspacio(periodo) {
+  abrirModal(`Liberar el espacio de ${nombreMes(periodo)}`, `
+    <div class="nota avi" style="margin-bottom:.9rem">
+      Se van a <b>borrar de la base las fotografías</b> de ese mes. Los viajes
+      no se tocan: quedan sus horas, sus kilómetros, sus coordenadas y su
+      consecutivo. Lo único que se pierde de la aplicación son las imágenes,
+      que quedan en el ZIP que usted descargó.
+      <br><br><b>Esto no se deshace.</b> Asegúrese de que el expediente esté
+      guardado en un sitio seguro antes de seguir.
+    </div>
+    <div class="campo"><label class="lb">Por qué se libera <span class="req">*</span></label>
+      <textarea class="inp" id="lib-motivo" rows="2"
+        placeholder="La base llegó a su tope y el expediente del mes ya está archivado en el disco de la Coordinación"></textarea></div>
+    <div class="campo"><label class="lb">Escriba <b>${esc(periodo)}</b> para confirmar
+      <span class="req">*</span></label>
+      <input class="inp" id="lib-conf" placeholder="${esc(periodo)}" autocapitalize="none"></div>`,
+    `<button class="btn sec" onclick="cerrarModal()">Cancelar</button>
+     <button class="btn rojo" id="lib-btn" onclick="liberarEspacio('${periodo}')">
+       Borrar las fotografías</button>`);
+}
+
+async function liberarEspacio(periodo) {
+  const btn = $('#lib-btn'); btn.disabled = true; btn.textContent = 'Borrando...';
+  try {
+    const r = await api('/api/expediente/liberar', { metodo: 'POST', cuerpo: {
+      periodo, motivo: $('#lib-motivo').value.trim(),
+      confirmacion: $('#lib-conf').value.trim() } });
+    cerrarModal();
+    aviso(`Se borraron ${num(r.borradas)} fotografía(s) y se liberaron ${r.mb_liberados} MB`,
+          'ok', 'Espacio liberado');
+    modalExpediente();
+  } catch (e) {
+    aviso(e.message, 'mal', 'No se liberó nada');
+    btn.disabled = false; btn.textContent = 'Borrar las fotografías';
+  }
 }
 
 // ── Arranque ─────────────────────────────────────────────────────────────────

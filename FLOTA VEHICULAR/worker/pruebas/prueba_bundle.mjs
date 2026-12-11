@@ -2061,6 +2061,183 @@ console.log('\n── Cuando la base llega a su tope ─────────
     /Exceeded maximum DB size/i.test(esperado.datos.detalle || ''), esperado.datos.detalle);
 }
 
+
+// ═══════════════════════════════════════════════════════════════════════════
+// D47 · Expediente del período, y liberar el espacio
+// ═══════════════════════════════════════════════════════════════════════════
+console.log('\n── Expediente del período ────────────────────────────────────');
+
+// Un mes propio, con viajes Y fotografías, para no depender de lo que hayan
+// dejado las secciones de arriba: lo que se prueba aquí es justamente qué
+// pasa con las fotos.
+const diaExp = fx(97);
+const mesExp = diaExp.slice(0, 7);
+{
+  // Vehículo, persona y cuenta propios: a estas alturas del suite los demás
+  // conductores arrastran viajes abiertos y sesiones caducadas, y lo que se
+  // prueba aquí no tiene nada que ver con eso.
+  const pExp = (await api('POST', '/api/personas',
+    { nombres: 'ELKIN', apellidos: 'QUINTERO', es_conductor: 1 }, tokenPrincipal)).datos;
+  const vExp = (await api('POST', '/api/vehiculos',
+    { placa: 'EXP-001', tipo: 'camioneta', conductor_id: pExp.id }, tokenPrincipal)).datos;
+  await api('POST', '/api/usuarios', { usuario: 'condexp', clave: 'Conductor2026',
+    rol: 'conductor', persona_id: pExp.id }, tokenPrincipal);
+  const tExp = (await api('POST', '/api/auth/login',
+    { usuario: 'condexp', clave: 'Conductor2026' })).datos.token;
+
+  const sal = await api('POST', '/api/trayectos/salida', {
+    vehiculo_id: vExp.id, fecha_operacion: diaExp, municipio_id: 1, lugar: 'BASE',
+    km_inicial: 900000, num_tripulantes: 3, tripulantes: 'A, B, C',
+    lat: 8.07, lon: -73.22, foto: FOTO,
+    ts_dispositivo: `${diaExp}T06:00:00Z`,
+  }, tExp);
+  verificar('hay un viaje de prueba para el expediente', sal.estado === 200, sal.datos);
+  await api('POST', `/api/trayectos/${sal.datos.id}/llegada`, {
+    municipio_id: 1, lugar: 'VEREDA', km_final: 900080,
+    lat: 8.11, lon: -73.26, foto: FOTO,
+  }, tExp);
+}
+
+r = await api('GET', '/api/expediente/periodos', null, tokenPrincipal);
+verificar('se listan los meses que tienen viajes',
+  r.estado === 200 && r.datos.length > 0 && /^\d{4}-\d{2}$/.test(r.datos[0].periodo),
+  r.datos.slice(0, 3));
+
+r = await api('GET', '/api/expediente/periodos', null, tCoord);
+verificar('coordinación no entra al expediente', r.estado === 403, r.estado);
+
+const unMes = (await api('GET', '/api/expediente/periodos', null, tokenPrincipal))
+  .datos.find(p => p.periodo === mesExp);
+verificar('el mes de prueba sale en la lista, con sus fotos',
+  !!unMes && unMes.fotos >= 2, unMes);
+
+r = await api('GET', `/api/expediente/resumen?periodo=${unMes.periodo}`, null, tokenPrincipal);
+verificar('el resumen dice cuántos viajes, cuántas fotos y cuánto pesa',
+  r.estado === 200 && r.datos.viajes > 0 && r.datos.bytes_fotos >= 0, r.datos);
+verificar('y en cuántas páginas vienen las fotos',
+  r.datos.paginas === Math.ceil(r.datos.fotos / r.datos.por_pagina),
+  { fotos: r.datos.fotos, paginas: r.datos.paginas });
+const resumen = r.datos;
+
+r = await api('GET', '/api/expediente/resumen?periodo=septiembre', null, tokenPrincipal);
+verificar('un período mal escrito se rechaza', r.estado === 400, r.datos);
+
+r = await api('GET', `/api/expediente/datos?periodo=${unMes.periodo}`, null, tokenPrincipal);
+verificar('los datos del mes traen las seis secciones',
+  r.estado === 200 && Array.isArray(r.datos.viajes) && Array.isArray(r.datos.itinerario)
+  && Array.isArray(r.datos.novedades) && Array.isArray(r.datos.averias)
+  && Array.isArray(r.datos.checklists) && Array.isArray(r.datos.auditoria),
+  Object.keys(r.datos));
+verificar('los viajes vienen con placa, conductor y coordenadas',
+  r.datos.viajes.length > 0 && 'placa' in r.datos.viajes[0]
+  && 'conductor' in r.datos.viajes[0] && 'lat_salida' in r.datos.viajes[0],
+  Object.keys(r.datos.viajes[0] || {}).slice(0, 8));
+const datosMes = r.datos;
+
+// ── Las fotos, por páginas ────────────────────────────────────────────────
+let bajadas = 0, vistos = new Set();
+for (let p = 0; p < resumen.paginas; p++) {
+  const lote = await api('GET', `/api/expediente/fotos?periodo=${unMes.periodo}&pagina=${p}`,
+                         null, tokenPrincipal);
+  for (const f of lote.datos.fotos) { bajadas++; vistos.add(f.id); }
+}
+verificar('bajando página por página salen TODAS las fotos, sin repetir',
+  bajadas === resumen.fotos && vistos.size === resumen.fotos,
+  { bajadas, esperadas: resumen.fotos, distintas: vistos.size });
+
+r = await api('GET', `/api/expediente/fotos?periodo=${unMes.periodo}&pagina=0`,
+              null, tokenPrincipal);
+verificar('el mes tiene fotografías que archivar', resumen.fotos >= 2, resumen.fotos);
+{
+  const f = r.datos.fotos[0];
+  verificar('cada foto trae con qué nombrarla: viaje, fecha, placa y momento',
+    !!f.consecutivo && !!f.fecha_operacion && !!f.placa
+    && ['salida', 'llegada'].includes(f.momento), f && { ...f, datos: '...' });
+  verificar('y la imagen misma', typeof f.datos === 'string' && f.datos.length > 0);
+}
+
+// ── No se libera lo que no se ha descargado ───────────────────────────────
+r = await api('POST', '/api/expediente/liberar', {
+  periodo: unMes.periodo, confirmacion: unMes.periodo,
+  motivo: 'La base llegó a su tope de espacio',
+}, tokenPrincipal);
+verificar('sin expediente descargado NO se borra ninguna fotografía',
+  r.estado === 400 && /descárguelo primero/i.test(r.datos.error || ''), r.datos);
+
+r = await api('POST', '/api/expediente', {
+  periodo: unMes.periodo, archivo: `EXPEDIENTE-${unMes.periodo}.zip`,
+  viajes: datosMes.viajes.length, fotos: resumen.fotos, bytes_fotos: resumen.bytes_fotos,
+}, tokenPrincipal);
+verificar('queda constancia de que el expediente se descargó',
+  r.estado === 200 && r.datos.id > 0, r.datos);
+
+r = await api('POST', '/api/expediente/liberar', {
+  periodo: unMes.periodo, confirmacion: 'si', motivo: 'La base llegó a su tope de espacio',
+}, tokenPrincipal);
+verificar('hay que escribir el período a mano para confirmar',
+  r.estado === 400 && /escriba el período/i.test(r.datos.error || ''), r.datos);
+
+r = await api('POST', '/api/expediente/liberar', {
+  periodo: unMes.periodo, confirmacion: unMes.periodo, motivo: 'porque sí',
+}, tokenPrincipal);
+verificar('y hay que explicar por qué', r.estado === 400 && /mínimo 10/i.test(r.datos.error || ''));
+
+// ── Un expediente incompleto tampoco sirve ────────────────────────────────
+{
+  await api('POST', '/api/expediente', {
+    periodo: unMes.periodo, archivo: 'corto.zip',
+    viajes: 1, fotos: resumen.fotos - 1, bytes_fotos: 1,
+  }, tokenPrincipal);
+  r = await api('POST', '/api/expediente/liberar', {
+    periodo: unMes.periodo, confirmacion: unMes.periodo,
+    motivo: 'La base llegó a su tope de espacio',
+  }, tokenPrincipal);
+  verificar('un expediente al que le faltan fotos NO autoriza a borrar',
+    r.estado === 400 && /vuelva a descargarlo/i.test(r.datos.error || ''), r.datos);
+
+  // Se vuelve a registrar completo y ahora sí.
+  await api('POST', '/api/expediente', {
+    periodo: unMes.periodo, archivo: `EXPEDIENTE-${unMes.periodo}.zip`,
+    viajes: datosMes.viajes.length, fotos: resumen.fotos, bytes_fotos: resumen.bytes_fotos,
+  }, tokenPrincipal);
+}
+
+const viajesAntes = (await api('GET',
+  `/api/expediente/resumen?periodo=${unMes.periodo}`, null, tokenPrincipal)).datos.viajes;
+
+r = await api('POST', '/api/expediente/liberar', {
+  periodo: unMes.periodo, confirmacion: unMes.periodo,
+  motivo: 'La base llegó a su tope y el expediente ya está archivado',
+}, tokenPrincipal);
+verificar('con el expediente completo sí se libera el espacio',
+  r.estado === 200 && r.datos.borradas === resumen.fotos, r.datos);
+
+r = await api('GET', `/api/expediente/resumen?periodo=${unMes.periodo}`, null, tokenPrincipal);
+verificar('las fotografías ya no están en la base', r.datos.fotos === 0, r.datos.fotos);
+verificar('pero los viajes siguen enteros', r.datos.viajes === viajesAntes,
+  { antes: viajesAntes, ahora: r.datos.viajes });
+verificar('y queda escrito quién lo hizo y por qué',
+  !!r.datos.ultimo_expediente?.fotos_liberadas_en
+  && /ya está archivado/.test(r.datos.ultimo_expediente?.motivo_liberacion || ''),
+  r.datos.ultimo_expediente);
+
+r = await api('GET', `/api/expediente/datos?periodo=${unMes.periodo}`, null, tokenPrincipal);
+verificar('los viajes conservan horas, kilómetros y coordenadas',
+  r.datos.viajes.length === viajesAntes
+  && r.datos.viajes.some(v => v.km_inicial != null || v.lat_salida != null));
+
+r = await api('POST', '/api/expediente/liberar', {
+  periodo: unMes.periodo, confirmacion: unMes.periodo,
+  motivo: 'La base llegó a su tope y el expediente ya está archivado',
+}, tokenPrincipal);
+verificar('no se puede liberar dos veces', r.estado === 400 && /ya no tiene/i.test(r.datos.error || ''));
+
+r = await api('GET', '/api/auditoria?limite=200', null, tokenPrincipal);
+verificar('descargar y liberar quedan los dos en la auditoría',
+  r.datos.some(x => x.accion === 'descargar' && x.entidad === 'expedientes')
+  && r.datos.some(x => x.accion === 'liberar' && x.entidad === 'expedientes'),
+  r.datos.filter(x => x.entidad === 'expedientes').map(x => x.accion));
+
 console.log('\n═══════════════════════════════════════════════════════════════');
 console.log(`  ${pruebas - fallos} de ${pruebas} verificaciones pasaron`);
 if (fallos) { console.log(`  ${fallos} FALLARON`); process.exit(1); }

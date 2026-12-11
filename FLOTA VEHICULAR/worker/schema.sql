@@ -674,3 +674,30 @@ CREATE TABLE informe_versiones (
   motivo         TEXT,
   UNIQUE (informe_id, version)
 );
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- EXPEDIENTES DEL PERÍODO (D47)
+--
+-- Constancia de qué mes se descargó entero —con sus fotografías— y, si
+-- después se liberó el espacio, de qué se borró y quién lo hizo.
+--
+-- No es un adorno. Las fotografías son el soporte de un pago, y la ruta que
+-- las borra EXIGE que exista una fila aquí para ese período y que traiga
+-- todas las fotos que hay hoy. Sin expediente descargado no se borra nada, y
+-- eso lo hace cumplir el servidor, no la pantalla.
+-- ═══════════════════════════════════════════════════════════════════════════
+CREATE TABLE expedientes (
+  id                  INTEGER PRIMARY KEY,
+  periodo             TEXT NOT NULL,             -- 'YYYY-MM'
+  ts                  TEXT NOT NULL,
+  generado_por        INTEGER NOT NULL REFERENCES usuarios(id),
+  archivo             TEXT,                      -- nombre del ZIP descargado
+  viajes              INTEGER NOT NULL DEFAULT 0,
+  fotos               INTEGER NOT NULL DEFAULT 0,
+  bytes_fotos         INTEGER NOT NULL DEFAULT 0,
+  fotos_liberadas     INTEGER NOT NULL DEFAULT 0,
+  fotos_liberadas_en  TEXT,
+  fotos_liberadas_por INTEGER REFERENCES usuarios(id),
+  motivo_liberacion   TEXT
+);
+CREATE INDEX idx_exped ON expedientes(periodo, ts);

@@ -71,6 +71,12 @@ async function entrar(usuario, clave) {
 
 const cuenta = () => pag.locator('#tray-tabla tbody tr').count();
 
+/** JPEG de 1x1. Para la prueba del expediente da igual qué se vea: lo que se
+ *  comprueba es que la imagen llegue entera hasta dentro del ZIP. */
+const FOTO_PRUEBA = '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRof'
+  + 'Hh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAA'
+  + 'AAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==';
+
 try {
   await pag.goto(`${BASE}/index.html`, { waitUntil: 'networkidle' });
   await pag.fill('#in-usuario', 'coordina');
@@ -672,6 +678,130 @@ try {
     /SUSTITUIDA/.test(crudoV1) || /VIGENTE/.test(crudoV1), crudoV1.length);
   await pag.click('.modal-pie .btn:has-text("Cerrar")');
   await pag.waitForSelector('.modal-caja', { state: 'hidden' });
+
+
+  // ── El expediente del período (D47) ─────────────────────────────────────
+  // Lo que importa aquí es que el ZIP se arme de verdad y traiga las fotos:
+  // de eso depende que después se puedan borrar de la base sin perderlas.
+  console.log('\n══ El expediente del período ══');
+
+  await pag.click('.nav button:has-text("Trayectos")');
+  await pag.waitForSelector('#tray-tabla');
+  await pag.waitForTimeout(700);
+  verificar('el administrador tiene el botón de expediente',
+    await pag.locator('button:has-text("Expediente")').count() === 1);
+
+  // La base de ejemplo no trae fotografías, y son el 99 % de lo que pesa un
+  // expediente: se le ponen a unos viajes para que haya algo que archivar.
+  const mesConFotos = await pag.evaluate(async (foto) => {
+    const cerrados = trayectosCargados.filter(t => t.estado === 'cerrado').slice(0, 3);
+    for (const t of cerrados) {
+      for (const momento of ['salida', 'llegada']) {
+        await api(`/api/trayectos/${t.id}/foto`, { metodo: 'POST', cuerpo: {
+          momento, mime: 'image/jpeg', datos: foto, lat: 8.07, lon: -73.22 } });
+      }
+    }
+    return cerrados[0].fecha_operacion.slice(0, 7);
+  }, FOTO_PRUEBA);
+
+  await pag.click('button:has-text("Expediente")');
+  await pag.waitForSelector('#exp-periodo');
+  await pag.waitForTimeout(1200);
+  await pag.selectOption('#exp-periodo', mesConFotos);
+  await pag.waitForTimeout(1500);
+  const mExp = await pag.locator('.modal-caja').innerText();
+  verificar('dice qué trae el expediente',
+    /fotograf/i.test(mExp) && /novedades/i.test(mExp), mExp.slice(0, 160));
+  verificar('y cuánto pesa la descarga antes de empezar',
+    /MB/.test(await pag.locator('#exp-resumen').innerText()),
+    (await pag.locator('#exp-resumen').innerText()).replace(/\n/g, ' ').slice(0, 140));
+
+  const resumenExp = await pag.evaluate(() => window._exp);
+  verificar('el mes escogido tiene fotografías que archivar',
+    resumenExp.fotos > 0, resumenExp);
+
+  const [zip] = await Promise.all([
+    pag.waitForEvent('download'),
+    pag.click('#exp-btn'),
+  ]);
+  const rutaZip = path.join(descargas, zip.suggestedFilename());
+  await zip.saveAs(rutaZip);
+  verificar('el archivo se llama con el mes',
+    /^EXPEDIENTE-\d{4}-\d{2}\.zip$/.test(zip.suggestedFilename()), zip.suggestedFilename());
+
+  // Se abre el ZIP de verdad y se mira lo que trae.
+  const dentro = await pag.evaluate(async (b64) => {
+    const z = await JSZip.loadAsync(b64, { base64: true });
+    const nombres = Object.keys(z.files).filter(n => !z.files[n].dir);
+    return {
+      nombres,
+      leeme: await z.file(nombres.find(n => /LEEME/.test(n))).async('string'),
+      viajes: await z.file(nombres.find(n => /viajes\.csv$/.test(n))).async('string'),
+      unaFoto: nombres.find(n => /\.jpg$|\.png$/.test(n)),
+      bytesFoto: await z.file(nombres.find(n => /\.jpg$|\.png$/.test(n))).async('uint8array')
+        .then(u => u.length),
+    };
+  }, fs.readFileSync(rutaZip).toString('base64'));
+
+  verificar('el ZIP trae los seis archivos de datos',
+    ['viajes', 'itinerario', 'novedades', 'averias', 'checklists', 'auditoria']
+      .every(n => dentro.nombres.some(x => x.endsWith(`datos/${n}.csv`))),
+    dentro.nombres.filter(n => n.includes('datos/')));
+  verificar('y las fotografías, en una carpeta por placa',
+    dentro.nombres.filter(n => /\/fotos\/.+\.(jpg|png)$/.test(n)).length === resumenExp.fotos,
+    dentro.nombres.filter(n => /fotos\//.test(n)).slice(0, 3));
+  verificar('cada foto se llama con la fecha, el viaje y el momento',
+    /\d{4}-\d{2}-\d{2}_TR-\d{4}-\d+_(salida|llegada)\.(jpg|png)$/.test(dentro.unaFoto || ''),
+    dentro.unaFoto);
+  verificar('y la imagen pesa algo: no es un archivo vacío',
+    dentro.bytesFoto > 0, dentro.bytesFoto);
+  verificar('el LEEME dice que el expediente está completo',
+    /ESTÁ COMPLETO/.test(dentro.leeme), dentro.leeme.split('\n').slice(-6).join(' | '));
+  verificar('el CSV de viajes trae cabecera y datos, con punto y coma',
+    dentro.viajes.split('\r\n').length >= 2 && dentro.viajes.includes(';')
+    && /Consecutivo/.test(dentro.viajes));
+
+  // La constancia quedó, y con ella aparece la opción de liberar el espacio.
+  await pag.waitForTimeout(1500);
+  const trasBajar = await pag.locator('#exp-resumen').innerText();
+  verificar('queda constancia de la descarga, con quién la hizo',
+    /Ya se descargó/.test(trasBajar) && /danilo/.test(trasBajar),
+    trasBajar.replace(/\n/g, ' ').slice(0, 160));
+  verificar('y aparece el botón para liberar el espacio del mes',
+    await pag.locator('button:has-text("Liberar el espacio")').count() === 1);
+
+  await pag.click('button:has-text("Liberar el espacio")');
+  await pag.waitForSelector('#lib-conf');
+  await pag.waitForTimeout(600);
+  const mLib = await pag.locator('.modal-caja').innerText();
+  verificar('se advierte que esto no se deshace',
+    /no se deshace/i.test(mLib) && /los viajes no se tocan/i.test(mLib), mLib.slice(0, 200));
+
+  // Sin escribir el período no borra nada.
+  await pag.fill('#lib-motivo', 'La base llegó a su tope y el expediente ya está archivado');
+  await pag.fill('#lib-conf', 'si');
+  await pag.click('#lib-btn');
+  await pag.waitForTimeout(900);
+  verificar('escribir cualquier cosa no sirve: hay que escribir el período',
+    await pag.locator('#lib-conf').count() === 1
+    && /escriba el período/i.test(await pag.locator('#avisos').innerText()),
+    (await pag.locator('#avisos').innerText()).replace(/\n/g, ' ').slice(0, 90));
+
+  await pag.fill('#lib-conf', resumenExp.periodo);
+  await pag.click('#lib-btn');
+  await pag.waitForTimeout(2000);
+  verificar('con el período escrito sí se libera',
+    /liberad/i.test(await pag.locator('#avisos').innerText()),
+    (await pag.locator('#avisos').innerText()).replace(/\n/g, ' ').slice(0, 110));
+
+  const trasLiberar = await pag.evaluate(p => api('/api/expediente/resumen?periodo=' + p),
+                                         resumenExp.periodo);
+  verificar('las fotografías salieron de la base', trasLiberar.fotos === 0, trasLiberar.fotos);
+  verificar('pero los viajes del mes siguen ahí',
+    trasLiberar.viajes === resumenExp.viajes,
+    { antes: resumenExp.viajes, ahora: trasLiberar.viajes });
+  await pag.evaluate(() => cerrarModal());
+  await pag.waitForTimeout(500);
 
   verificar('ninguna excepción en la consola', errores.length === 0, errores[0]);
 } finally {

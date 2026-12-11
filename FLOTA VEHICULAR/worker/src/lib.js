@@ -34,7 +34,7 @@
  *      y día operativo en hora de Colombia
  *   6  kilometraje y tripulación obligatorios, fotografías de salida y llegada
  */
-const VERSION_API = 21;
+const VERSION_API = 22;
 
 /**
  * Juegos de roles que usan las rutas.
@@ -348,6 +348,32 @@ async function asegurarEsquema(db) {
     try { await db.prepare(`ALTER TABLE informes ADD COLUMN ${col}`).run(); }
     catch { /* ya estaba */ }
   }
+
+  // Expedientes del período (D47). Deja constancia de qué mes se descargó
+  // entero —con sus fotografías— y, si después se liberó el espacio, de qué
+  // se borró y quién lo hizo.
+  //
+  // No es un adorno: es lo que hace que borrar fotografías no sea una pérdida.
+  // Las fotos son el soporte de un pago, y la ruta que las borra EXIGE que
+  // exista una fila aquí para ese período. Sin expediente descargado no se
+  // borra nada, y eso lo hace cumplir el servidor, no la pantalla.
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS expedientes (
+      id                  INTEGER PRIMARY KEY,
+      periodo             TEXT NOT NULL,
+      ts                  TEXT NOT NULL,
+      generado_por        INTEGER NOT NULL REFERENCES usuarios(id),
+      archivo             TEXT,
+      viajes              INTEGER NOT NULL DEFAULT 0,
+      fotos               INTEGER NOT NULL DEFAULT 0,
+      bytes_fotos         INTEGER NOT NULL DEFAULT 0,
+      fotos_liberadas     INTEGER NOT NULL DEFAULT 0,
+      fotos_liberadas_en  TEXT,
+      fotos_liberadas_por INTEGER REFERENCES usuarios(id),
+      motivo_liberacion   TEXT
+    )`).run();
+  await db.prepare(
+    'CREATE INDEX IF NOT EXISTS idx_exped ON expedientes(periodo, ts)').run();
 
   // Columnas que se agregaron a tablas QUE YA EXISTÍAN.
   //

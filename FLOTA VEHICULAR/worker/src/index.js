@@ -22,6 +22,7 @@ import './rutas_operacion.js';
 import './rutas_fuera_servicio.js';
 import './rutas_solicitudes.js';
 import './rutas_informes.js';
+import './rutas_expediente.js';
 
 export default {
   async fetch(request, env) {
