@@ -4090,7 +4090,12 @@ export default {
     // usuarios está vacía y quien llama conoce el secreto CLAVE_ADMIN_INICIAL,
     // que vive fuera del repositorio. Después de eso queda inerte para siempre.
     if (url.pathname === '/api/instalar' && request.method === 'POST') {
-      return instalar(request, env, cabecerasCors);
+      // Dentro del mismo traductor de errores que el resto: si falla —la base
+      // llena, por ejemplo— tiene que contestar un JSON con su explicación y
+      // sus cabeceras CORS, no dejar que el error salga crudo y que Cloudflare
+      // conteste su propia página.
+      try { return await instalar(request, env, cabecerasCors); }
+      catch (e) { return falloInterno(e, cabecerasCors); }
     }
 
     const encontrada = resolver(request.method, url.pathname);
@@ -4119,7 +4124,15 @@ export default {
       //
       // Cuesta una consulta al WeakSet por petición: el trabajo de verdad se
       // hace una sola vez por isolate.
-      await asegurarEsquema(env.DB);
+      //
+      // Y va envuelto: migrar es un apaño, no el trabajo. Si falla —y falla,
+      // por ejemplo, cuando la base llegó a su tope de tamaño, porque entonces
+      // D1 tampoco deja crear tablas ni columnas— no puede dejar sin contestar
+      // a TODAS las rutas, incluidas las de solo lectura, que funcionan
+      // perfectamente. Cada manejador fallará por su cuenta si de verdad le
+      // falta algo, y con su propio mensaje.
+      try { await asegurarEsquema(env.DB); }
+      catch (e) { console.error('No se pudo revisar el esquema:', e && e.message || e); }
 
       let cuerpo = {};
       if (request.method === 'POST' || request.method === 'PUT' || request.method === 'DELETE') {
@@ -4152,7 +4165,20 @@ export default {
       if (e instanceof ErrorApi) {
         return json({ error: e.message }, e.status, cabecerasCors);
       }
-      // Restricciones de la base traducidas a algo legible para quien usa la app.
+      return falloInterno(e, cabecerasCors);
+    }
+  },
+};
+
+/**
+ * Traduce a algo legible lo que la base contesta cuando algo sale mal.
+ *
+ * Quien lo lee está adjudicando un desplazamiento desde el teléfono, no
+ * leyendo registros: el mensaje tiene que decirle qué pasó y qué hacer. El
+ * texto técnico va aparte, en `detalle`, para el diagnóstico.
+ */
+function falloInterno(e, cabecerasCors) {
+  {
       const m = String(e && e.message || e);
       if (m.includes('UNIQUE constraint failed')) {
         return json({ error: 'Ya existe un registro con esos datos', detalle: m },
@@ -4162,13 +4188,24 @@ export default {
         return json({ error: 'El registro referenciado no existe', detalle: m },
                     400, cabecerasCors);
       }
+      // La base llena. D1 lo dice en inglés y de varias formas; quien lo lee
+      // es quien está adjudicando desde el teléfono, y «Error interno del
+      // servidor» no le dice qué hacer. Casi todo el espacio se va en las
+      // fotografías de los viajes, así que el mensaje apunta ahí.
+      if (/exceeded maximum db size|database or disk is full|SQLITE_FULL/i.test(m)) {
+        return json({
+          error: 'La base de datos llegó a su tope de espacio y no admite más registros. '
+               + 'Avise a la Coordinación: hay que liberar espacio —casi todo lo ocupan '
+               + 'las fotografías de los viajes— o ampliar el plan.',
+          detalle: m,
+        }, 507, cabecerasCors);
+      }
       console.error('Error no controlado:', m);
       // Se incluye el mensaje: es una herramienta institucional interna y sin
       // él cada fallo cuesta un viaje de ida y vuelta para diagnosticarlo.
       return json({ error: 'Error interno del servidor', detalle: m }, 500, cabecerasCors);
-    }
-  },
-};
+  }
+}
 
 /**
  * Instalación inicial. Deliberadamente irrepetible: en cuanto existe un usuario

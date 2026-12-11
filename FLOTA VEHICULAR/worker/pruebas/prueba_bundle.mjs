@@ -2001,6 +2001,66 @@ console.log('\n── Esquema viejo: se repara y se diagnostica ─────�
     r.estado === 500 && /destino_texto/.test(r.datos.detalle || ''), r.datos);
 }
 
+
+// ── La base llena se explica, y no tumba lo demás (D46) ───────────────────
+// Producción llegó a los 500 MB del plan gratuito de D1 —472 de ellos en
+// fotografías de viajes— y D1 empezó a rechazar escrituras. El Worker
+// contestaba «Error interno del servidor», que no le dice nada a quien está
+// adjudicando desde el teléfono.
+console.log('\n── Cuando la base llega a su tope ────────────────────────────');
+{
+  const llena = crearD1();
+  llena.exec(esquema);
+  llena.exec(semilla);
+  // Se imita a D1: la base contesta a todo menos a lo que escribe.
+  const comoD1 = (real) => ({
+    prepare: (sql) => {
+      const st = real.prepare(sql);
+      const revienta = () => { throw new Error('Exceeded maximum DB size.'); };
+      const escribe = /^\s*(INSERT|UPDATE|DELETE|CREATE|ALTER)/i.test(sql);
+      return {
+        bind: (...a) => { const b = st.bind(...a);
+          return { run: escribe ? revienta : (...x) => b.run(...x),
+                   first: (...x) => b.first(...x), all: (...x) => b.all(...x) }; },
+        run: escribe ? revienta : (...x) => st.run(...x),
+        first: (...x) => st.first(...x), all: (...x) => st.all(...x),
+      };
+    },
+    exec: (...a) => real.exec(...a), batch: (...a) => real.batch(...a),
+  });
+
+  const envLl = { ...env, DB: comoD1(llena) };
+  const apiLl = async (metodo, ruta, cuerpo, token) => {
+    const res = await worker.fetch(new Request('https://flota.test' + ruta, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json',
+                 ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined }), envLl);
+    return { estado: res.status, datos: await res.json() };
+  };
+
+  // Lo de solo lectura tiene que seguir funcionando: el itinerario se mira
+  // mucho más de lo que se escribe, y dejarlo caído sería peor.
+  r = await apiLl('GET', '/api/salud');
+  verificar('con la base llena, la sonda de salud sigue contestando',
+    r.estado === 200 && r.datos.ok, r.datos);
+  r = await apiLl('GET', '/api/catalogos');
+  verificar('y las consultas de solo lectura también',
+    r.estado === 401 || r.estado === 200, r.estado);   // 401: sin sesión, pero llegó
+
+  // Y lo que escribe lo dice con todas sus letras.
+  r = await apiLl('POST', '/api/auth/login', { usuario: 'x', clave: 'y' });
+  const esperado = await apiLl('POST', '/api/instalar',
+    { clave_instalacion: 'InstalacionHRNO2026', usuario: 'z', clave: 'ClaveInicial2026' });
+  verificar('al escribir, contesta 507 y no «error interno»',
+    esperado.estado === 507, { estado: esperado.estado, error: esperado.datos.error });
+  verificar('y el mensaje dice qué pasa y qué hacer',
+    /tope de espacio/i.test(esperado.datos.error || '')
+    && /fotograf/i.test(esperado.datos.error || ''), esperado.datos.error);
+  verificar('el detalle técnico queda, para el diagnóstico',
+    /Exceeded maximum DB size/i.test(esperado.datos.detalle || ''), esperado.datos.detalle);
+}
+
 console.log('\n═══════════════════════════════════════════════════════════════');
 console.log(`  ${pruebas - fallos} de ${pruebas} verificaciones pasaron`);
 if (fallos) { console.log(`  ${fallos} FALLARON`); process.exit(1); }

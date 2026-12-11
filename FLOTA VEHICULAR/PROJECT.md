@@ -85,6 +85,7 @@ Se registra como un módulo más en `index.html` y en `index_Principal_Salud_Pub
 | D29 | Sin señal | La aplicación **abre y es usable sin ninguna señal**. Copia local en IndexedDB de catálogos, parámetros, vehículos y el día; la cola guarda las marcas **con su fotografía** |
 | D30 | Itinerario del conductor | Pantalla propia, **solo de consulta**, con su programación de los próximos días. El filtro por conductor lo hace el **servidor**, no la pantalla |
 | D31 | Contador de días | Cuenta los días programados de **toda la operación**, no los del período visible. Se calcula en el servidor (`/api/itinerario/resumen`) |
+| D46 | La base llena se dice, no se esconde | D1 tiene **500 MB** en el plan gratuito y las fotografías de los viajes se los comieron. Un tope alcanzado contesta **507 con qué hacer**, no «error interno», y la revisión del esquema no puede tumbar lo que sí funciona |
 | D45 | La base se migra sola, y los fallos se explican | El esquema se revisa **al entrar**, no de rebote: antes dependía de por dónde entrara la petición. Un 500 enseña la causa real, que el servidor ya mandaba y la pantalla tiraba |
 | D44 | Manuales | Tres, uno por rol: nadie lee el manual de otro. El **Markdown es la fuente** y el PDF se genera; las **capturas se toman solas** contra el servidor de ejemplo, nunca contra producción |
 | D43 | Reemitir un informe | El **mismo radicado**, vuelto a calcular con los datos de hoy, **con versión**. La anterior se archiva entera y el papel dice a cuál sustituye y por qué. El período no cambia: con otro período sería otro informe |
