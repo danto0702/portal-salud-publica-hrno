@@ -170,20 +170,29 @@
   function recuperar(email) { return llamar('olvide', { email: email }); }
 
   /**
-   * Cambio de contraseña por la propia persona. Al guardarla deja de ser
-   * provisional: es lo que levanta la obligación de cambiarla al entrar.
+   * Cambio de contraseña por la propia persona.
+   *
+   * El aviso va ANTES de cambiarla, con la sesión todavía viva. El trigger
+   * dnt_audita_clave lo lee dentro de la misma transacción del cambio y ahí
+   * mismo levanta la marca de provisional.
+   *
+   * Antes se hacía al revés —cambiar y después levantar la marca— y eso
+   * dejaba un bucle: si cambiar la contraseña cierra la sesión, el paso de
+   * después se quedaba sin con qué autenticarse, la marca seguía puesta y el
+   * módulo volvía a exigir el cambio una y otra vez. Le pasó al administrador.
    */
   async function cambiarClave(nueva) {
+    var s = await sb.auth.getSession();
+    var uid = s.data && s.data.session && s.data.session.user.id;
+    if (!uid) throw new Error('La sesión se cerró. Vuelva a ingresar con la contraseña actual.');
+
+    var aviso = await sb.from('dnt_perfiles')
+      .update({ clave_cambio_pedido_en: new Date().toISOString() }).eq('id', uid);
+    if (aviso.error) throw new Error('No se pudo preparar el cambio: ' + aviso.error.message);
+
     var r = await sb.auth.updateUser({ password: nueva });
     if (r.error) throw r.error;
 
-    var s = await sb.auth.getSession();
-    var uid = s.data && s.data.session && s.data.session.user.id;
-    if (!uid) return;
-    await sb.from('dnt_perfiles').update({
-      clave_provisional: false,
-      clave_cambiada_en: new Date().toISOString()
-    }).eq('id', uid);
     if (_sesion) {
       _sesion.debeCambiarClave = false;
       if (_sesion.usuario) _sesion.usuario.clave_provisional = false;

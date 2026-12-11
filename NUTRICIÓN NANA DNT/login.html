@@ -264,11 +264,13 @@
     var btn = $('btnNueva'); ocupado(btn, 'Guardando…');
     try {
       await DNTAuth.cambiarClave($('nClave').value);
-      // Si venía de la provisional, la sesión ya está abierta: entra directo.
+      // La marca de provisional ya quedó levantada en la base, dentro de la
+      // misma transacción del cambio. Si la sesión sobrevivió, entra directo;
+      // si no, vuelve a ingresar con la nueva, y esta vez sí pasa.
       var s = await DNTAuth.sb.auth.getSession();
       if (s.data && s.data.session) { location.href = 'index.html'; return; }
       panel('formIngreso');
-      mostrar('ok', 'Contraseña actualizada. Ya puede ingresar.');
+      mostrar('ok', '<strong>Contraseña actualizada</strong>Ingrese con la nueva.');
     } catch (err) { mostrar('grave', err.message); } finally { libre(btn); }
   };
 })();
