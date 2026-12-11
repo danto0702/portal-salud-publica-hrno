@@ -106,7 +106,7 @@ const rutasRegistradas = () => rutas;
  *      y día operativo en hora de Colombia
  *   6  kilometraje y tripulación obligatorios, fotografías de salida y llegada
  */
-const VERSION_API = 20;
+const VERSION_API = 21;
 
 /**
  * Juegos de roles que usan las rutas.
@@ -268,9 +268,18 @@ async function auditar(db, sesion, accion, entidad, entidadId, antes, despues) {
  * Se intenta una sola vez por isolate: no es una consulta que valga la pena
  * repetir en cada petición.
  */
-let esquemaListo = false;
+/**
+ * Las bases a las que ya se les revisó el esquema en este isolate.
+ *
+ * Era una bandera suelta, y eso vale mientras haya UNA sola base —que es el
+ * caso en producción—. Con dos, la segunda se quedaba sin revisar porque la
+ * primera ya había puesto la bandera: pasó en las pruebas y habría pasado
+ * igual el día que el Worker atienda más de una base. Un WeakSet cuesta lo
+ * mismo y no se equivoca.
+ */
+const esquemaListo = new WeakSet();
 async function asegurarEsquema(db) {
-  if (esquemaListo) return;
+  if (esquemaListo.has(db)) return;
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS fuera_servicio (
       id             INTEGER PRIMARY KEY,
@@ -412,14 +421,44 @@ async function asegurarEsquema(db) {
     catch { /* ya estaba */ }
   }
 
-  // Columnas de anulación de viajes (D35). SQLite no tiene
-  // ADD COLUMN IF NOT EXISTS: se intenta y se ignora el error de «ya existe»,
-  // que es lo que pasa en todos los arranques menos el primero.
-  for (const col of ['anulado_por INTEGER', 'anulado_en TEXT', 'motivo_anulacion TEXT']) {
-    try { await db.prepare(`ALTER TABLE trayectos ADD COLUMN ${col}`).run(); }
-    catch { /* ya estaba */ }
+  // Columnas que se agregaron a tablas QUE YA EXISTÍAN.
+  //
+  // SQLite no tiene ADD COLUMN IF NOT EXISTS: se intenta y se ignora el error
+  // de «ya existe», que es lo que pasa en todos los arranques menos el primero.
+  //
+  // La base de producción se creó en septiembre y lo único que la migra es
+  // esto. Cuando una columna nueva no llegó allá, la consulta choca contra una
+  // columna que no existe y el Worker contesta «Error interno del servidor»,
+  // sin decir cuál —pasó al adjudicar un desplazamiento—. Por eso la lista
+  // cubre TODO lo que se agregó después del despliegue inicial y no solo lo
+  // último: una columna que ya está no cuesta nada, y una que falta cuesta una
+  // pantalla rota que desde fuera no se puede diagnosticar.
+  //
+  // Las definiciones son las mismas de worker/schema.sql. Si allá cambia una,
+  // cambia aquí.
+  const COLUMNAS = {
+    itinerarios: ['destino_texto TEXT'],
+    trayectos: [
+      'anulado_por INTEGER', 'anulado_en TEXT', 'motivo_anulacion TEXT',
+      'ts_salida_disp TEXT', 'ts_llegada_disp TEXT',
+      'precision_salida REAL', 'precision_llegada REAL',
+      'km_inicial INTEGER', 'km_final INTEGER',
+      'num_tripulantes INTEGER', 'tripulantes TEXT',
+      'cerrado_en TEXT',
+    ],
+    personas: ["cargo TEXT DEFAULT 'CONDUCTOR'"],
+    cat_destinos: [
+      'veces_usado INTEGER NOT NULL DEFAULT 0', 'ultimo_uso TEXT',
+      'creado_por INTEGER', 'creado_en TEXT',
+    ],
+  };
+  for (const [tabla, columnas] of Object.entries(COLUMNAS)) {
+    for (const col of columnas) {
+      try { await db.prepare(`ALTER TABLE ${tabla} ADD COLUMN ${col}`).run(); }
+      catch { /* ya estaba */ }
+    }
   }
-  esquemaListo = true;
+  esquemaListo.add(db);
 }
 
 /**
@@ -1190,6 +1229,41 @@ ruta('POST', '/api/auth/cambiar-clave', async ({ db, sesion, cuerpo }) => {
 }, ['principal', 'coordinacion', 'conductor']);
 
 // ── Catálogos ───────────────────────────────────────────────────────────────
+
+/**
+ * El esquema REAL de la base, tal como está hoy.
+ *
+ * La base de producción se creó antes que varias columnas y tablas, y lo único
+ * que la ha ido migrando es `asegurarEsquema`. Cuando una consulta choca con
+ * una columna que allá no existe, el Worker contesta «Error interno del
+ * servidor» y desde fuera no hay forma de saber cuál falta.
+ *
+ * Esto devuelve el DDL que la propia base reporta. Es la respuesta a esa
+ * pregunta, y se compara contra `worker/schema.sql` para ver qué falta.
+ *
+ * Va con sesión de administrador, no en /api/diag, que es público: el esquema
+ * no es un secreto —está en el repositorio— pero tampoco hay por qué
+ * ofrecérselo a quien pase por la dirección.
+ */
+ruta('GET', '/api/diag/esquema', async ({ db }) => {
+  await asegurarEsquema(db);
+  const r = await db.prepare(`
+    SELECT type, name, sql FROM sqlite_master
+     WHERE type IN ('table','index') AND name NOT LIKE 'sqlite_%'
+     ORDER BY type, name`).all();
+  const tablas = {};
+  for (const x of r.results.filter(x => x.type === 'table')) {
+    const cols = await db.prepare(`PRAGMA table_info(${x.name})`).all();
+    tablas[x.name] = cols.results.map(c => c.name);
+  }
+  return {
+    version: VERSION_API,
+    tablas,
+    indices: r.results.filter(x => x.type === 'index').map(x => x.name),
+    ddl: Object.fromEntries(r.results.filter(x => x.type === 'table')
+      .map(x => [x.name, x.sql])),
+  };
+}, ['principal']);
 
 ruta('GET', '/api/catalogos', async ({ db }) => {
   const [municipios, destinos, ips] = await Promise.all([
@@ -4033,6 +4107,19 @@ export default {
           throw new ErrorApi(403, 'Su rol no permite esta acción');
         }
       }
+
+      // El esquema se revisa AQUÍ, antes de cualquier manejador.
+      //
+      // Antes se revisaba de rebote, porque recalcularDia preguntaba por los
+      // días fuera de servicio y eso llamaba a asegurarEsquema. Así, una ruta
+      // que no pasara por ahí corría contra la base sin migrar: adjudicar un
+      // desplazamiento escribe en itinerarios ANTES de recalcular el día, y en
+      // producción reventaba con «Error interno del servidor» sin decir por
+      // qué. La migración no puede depender de por dónde entre la petición.
+      //
+      // Cuesta una consulta al WeakSet por petición: el trabajo de verdad se
+      // hace una sola vez por isolate.
+      await asegurarEsquema(env.DB);
 
       let cuerpo = {};
       if (request.method === 'POST' || request.method === 'PUT' || request.method === 'DELETE') {

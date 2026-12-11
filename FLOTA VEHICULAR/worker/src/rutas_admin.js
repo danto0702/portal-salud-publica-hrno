@@ -7,6 +7,7 @@ import { ruta } from './router.js';
 import {
   ahora, hoyISO, malaPeticion, noAutorizado, noEncontrado,
   hashClave, verificarClave, auditar, resolverDestino,
+  asegurarEsquema, VERSION_API,
 } from './lib.js';
 
 // ── Autenticación ───────────────────────────────────────────────────────────
@@ -78,6 +79,41 @@ ruta('POST', '/api/auth/cambiar-clave', async ({ db, sesion, cuerpo }) => {
 }, ['principal', 'coordinacion', 'conductor']);
 
 // ── Catálogos ───────────────────────────────────────────────────────────────
+
+/**
+ * El esquema REAL de la base, tal como está hoy.
+ *
+ * La base de producción se creó antes que varias columnas y tablas, y lo único
+ * que la ha ido migrando es `asegurarEsquema`. Cuando una consulta choca con
+ * una columna que allá no existe, el Worker contesta «Error interno del
+ * servidor» y desde fuera no hay forma de saber cuál falta.
+ *
+ * Esto devuelve el DDL que la propia base reporta. Es la respuesta a esa
+ * pregunta, y se compara contra `worker/schema.sql` para ver qué falta.
+ *
+ * Va con sesión de administrador, no en /api/diag, que es público: el esquema
+ * no es un secreto —está en el repositorio— pero tampoco hay por qué
+ * ofrecérselo a quien pase por la dirección.
+ */
+ruta('GET', '/api/diag/esquema', async ({ db }) => {
+  await asegurarEsquema(db);
+  const r = await db.prepare(`
+    SELECT type, name, sql FROM sqlite_master
+     WHERE type IN ('table','index') AND name NOT LIKE 'sqlite_%'
+     ORDER BY type, name`).all();
+  const tablas = {};
+  for (const x of r.results.filter(x => x.type === 'table')) {
+    const cols = await db.prepare(`PRAGMA table_info(${x.name})`).all();
+    tablas[x.name] = cols.results.map(c => c.name);
+  }
+  return {
+    version: VERSION_API,
+    tablas,
+    indices: r.results.filter(x => x.type === 'index').map(x => x.name),
+    ddl: Object.fromEntries(r.results.filter(x => x.type === 'table')
+      .map(x => [x.name, x.sql])),
+  };
+}, ['principal']);
 
 ruta('GET', '/api/catalogos', async ({ db }) => {
   const [municipios, destinos, ips] = await Promise.all([

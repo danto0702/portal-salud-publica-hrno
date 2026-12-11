@@ -14,7 +14,7 @@
 
 import { resolver, totalRutas } from './router.js';
 import { cors, json, ErrorApi, sesionActual, ahora, hashClave, VERSION_API,
-         necesitaAprobacion, registrarSolicitud } from './lib.js';
+         necesitaAprobacion, registrarSolicitud, asegurarEsquema } from './lib.js';
 
 // El sólo hecho de importarlos registra sus rutas en el router.
 import './rutas_admin.js';
@@ -65,6 +65,19 @@ export default {
           throw new ErrorApi(403, 'Su rol no permite esta acción');
         }
       }
+
+      // El esquema se revisa AQUÍ, antes de cualquier manejador.
+      //
+      // Antes se revisaba de rebote, porque recalcularDia preguntaba por los
+      // días fuera de servicio y eso llamaba a asegurarEsquema. Así, una ruta
+      // que no pasara por ahí corría contra la base sin migrar: adjudicar un
+      // desplazamiento escribe en itinerarios ANTES de recalcular el día, y en
+      // producción reventaba con «Error interno del servidor» sin decir por
+      // qué. La migración no puede depender de por dónde entre la petición.
+      //
+      // Cuesta una consulta al WeakSet por petición: el trabajo de verdad se
+      // hace una sola vez por isolate.
+      await asegurarEsquema(env.DB);
 
       let cuerpo = {};
       if (request.method === 'POST' || request.method === 'PUT' || request.method === 'DELETE') {

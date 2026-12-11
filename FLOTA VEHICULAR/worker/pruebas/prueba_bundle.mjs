@@ -1901,6 +1901,106 @@ verificar('cada reemisión queda en la auditoría',
 
 await api('POST', `/api/trayectos/${paraAnular.id}/restaurar`, {}, tokenPrincipal);
 
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Una base vieja se repara sola, y cuando algo falla lo dice
+// ═══════════════════════════════════════════════════════════════════════════
+console.log('\n── Esquema viejo: se repara y se diagnostica ─────────────────');
+
+{
+  // Una base como la de producción: creada antes de que existieran varias
+  // columnas, y migrada únicamente por asegurarEsquema.
+  const vieja = crearD1();
+  const sinColumnas = esquema
+    .replace(/CREATE TABLE fuera_servicio[\s\S]*?\n\);\n/, '')
+    .replace(/CREATE INDEX idx_fs_[^;]*;\n/g, '')
+    .replace(/^ +destino_texto .*\n/m, '')
+    .replace(/^ +tripulantes .*\n/m, '')
+    .replace(/^ +cargo .*\n/m, '');
+  verificar('la base de prueba arranca SIN esas columnas',
+    !/destino_texto/.test(sinColumnas)
+    && !/^ +tripulantes /m.test(sinColumnas)
+    && !/^ +cargo /m.test(sinColumnas));
+  vieja.exec(sinColumnas);
+  vieja.exec(semilla);
+
+  const envV = { ...env, DB: vieja };
+  const apiV = async (metodo, ruta, cuerpo, token) => {
+    const req = new Request('https://flota.test' + ruta, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json',
+                 ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    });
+    const res = await worker.fetch(req, envV);
+    return { estado: res.status, datos: await res.json() };
+  };
+
+  await apiV('POST', '/api/instalar',
+    { clave_instalacion: 'InstalacionHRNO2026', usuario: 'jefe', clave: 'ClaveInicial2026' });
+  const tv = (await apiV('POST', '/api/auth/login',
+    { usuario: 'jefe', clave: 'ClaveInicial2026' })).datos.token;
+  const pv = (await apiV('POST', '/api/personas',
+    { nombres: 'FABIAN', apellidos: 'ROPERO', es_conductor: 1, cargo: 'CONDUCTOR' }, tv)).datos;
+  const vv = (await apiV('POST', '/api/vehiculos', { placa: 'TFT-215' }, tv)).datos;
+
+  // Esto es exactamente lo que reventó en producción: adjudicar escribe en
+  // itinerarios.destino_texto, que en una base vieja no existe.
+  r = await apiV('POST', '/api/itinerario', {
+    fecha: fx(90), vehiculo_id: vv.id, conductor_id: pv.id,
+    municipio_id: 2, destino_nombre: 'CONVENCIÓN', tipo_jornada: 'ebs',
+  }, tv);
+  verificar('adjudicar funciona contra una base vieja: el esquema se repara solo',
+    r.estado === 200 && r.datos.id > 0, r.datos);
+
+  // Y las demás columnas que faltaban también quedaron.
+  const esq = await apiV('GET', '/api/diag/esquema', null, tv);
+  verificar('el diagnóstico de esquema solo lo ve el administrador',
+    esq.estado === 200 && !!esq.datos.tablas, esq.estado);
+  verificar('la columna que faltaba en itinerarios quedó agregada',
+    esq.datos.tablas.itinerarios.includes('destino_texto'),
+    esq.datos.tablas.itinerarios);
+  verificar('y la de trayectos, y la de personas',
+    esq.datos.tablas.trayectos.includes('tripulantes')
+    && esq.datos.tablas.personas.includes('cargo'));
+  verificar('también creó las tablas que no existían',
+    !!esq.datos.tablas.fuera_servicio && !!esq.datos.tablas.solicitudes
+    && !!esq.datos.tablas.informes);
+
+  // Cuando algo SÍ falla, el 500 tiene que decir qué fue: sin esto, la
+  // pantalla muestra «Error interno del servidor» y no hay por dónde empezar.
+  const rota = crearD1();
+  rota.exec(esquema.replace(/^\s+destino_texto TEXT,.*$/m, ''));
+  rota.exec(semilla);
+  // Se le quita a esta base la reparación, para forzar el fallo de verdad.
+  const envR = { ...env, DB: {
+    prepare: (sql) => /ALTER TABLE itinerarios/.test(sql)
+      ? { bind: () => ({ run: async () => {} }), run: async () => {}, first: async () => null,
+          all: async () => ({ results: [] }) }
+      : rota.prepare(sql),
+    exec: (...a) => rota.exec(...a), batch: (...a) => rota.batch(...a),
+  } };
+  const apiR = async (metodo, ruta, cuerpo, token) => {
+    const res = await worker.fetch(new Request('https://flota.test' + ruta, {
+      method: metodo,
+      headers: { 'Content-Type': 'application/json',
+                 ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined }), envR);
+    return { estado: res.status, datos: await res.json() };
+  };
+  await apiR('POST', '/api/instalar',
+    { clave_instalacion: 'InstalacionHRNO2026', usuario: 'jefe2', clave: 'ClaveInicial2026' });
+  const tr = (await apiR('POST', '/api/auth/login',
+    { usuario: 'jefe2', clave: 'ClaveInicial2026' })).datos.token;
+  const pr = (await apiR('POST', '/api/personas', { nombres: 'X', es_conductor: 1 }, tr)).datos;
+  const vr = (await apiR('POST', '/api/vehiculos', { placa: 'ZZZ-000' }, tr)).datos;
+  r = await apiR('POST', '/api/itinerario', {
+    fecha: fx(91), vehiculo_id: vr.id, conductor_id: pr.id, tipo_jornada: 'ebs',
+  }, tr);
+  verificar('un 500 dice en «detalle» cuál es la causa real, no solo «error interno»',
+    r.estado === 500 && /destino_texto/.test(r.datos.detalle || ''), r.datos);
+}
+
 console.log('\n═══════════════════════════════════════════════════════════════');
 console.log(`  ${pruebas - fallos} de ${pruebas} verificaciones pasaron`);
 if (fallos) { console.log(`  ${fallos} FALLARON`); process.exit(1); }

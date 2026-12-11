@@ -18,7 +18,7 @@
  * peticiones e ignora en silencio lo que no entiende — un campo que no se
  * guarda y ningún mensaje de error. Por eso se comprueba y se avisa.
  */
-const VERSION_API_REQUERIDA = 20;
+const VERSION_API_REQUERIDA = 21;
 
 const esLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API = localStorage.getItem('flota_api') ||
@@ -180,7 +180,15 @@ async function api(ruta, opciones = {}) {
   // fallo de red ni siquiera llega a esta línea —fetch lanza antes—, que es lo
   // que evita que quedarse sin señal le borre la sesión al conductor.
   if (res.status === 401 && sesion) { salir(true); throw new Error('Su sesión expiró'); }
-  if (!res.ok) throw new Error(datos.error || `Error ${res.status}`);
+  // Un 500 trae en `detalle` el mensaje real de la base —«no such column: x»,
+  // y así—. La pantalla lo descartaba y mostraba solo «Error interno del
+  // servidor», que no dice nada: dos veces ha costado un diagnóstico a ciegas
+  // y un viaje de ida y vuelta. El detalle se enseña SOLO en el 500, porque en
+  // los demás códigos `error` ya está escrito para que lo lea una persona.
+  if (!res.ok) {
+    const detalle = res.status >= 500 && datos.detalle ? ` — ${datos.detalle}` : '';
+    throw new Error((datos.error || `Error ${res.status}`) + detalle);
+  }
   // 202: el servidor NO aplicó el cambio, lo dejó esperando al administrador
   // (D41). Se avisa aquí, en el único sitio por el que pasan todas las
   // peticiones, para que ninguna pantalla pueda decir «guardado» por descuido.
