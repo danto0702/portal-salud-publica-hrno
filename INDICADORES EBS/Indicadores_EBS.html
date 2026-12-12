@@ -246,6 +246,7 @@ button.tb-cell:focus-visible{outline:3px solid var(--brand-ink);outline-offset:-
     <div class="actions" style="margin:0 0 12px">
       <button type="button" class="btn" id="tb-na-btn" aria-expanded="false" aria-controls="tb-na-panel">Marcar meses No aplica (coordinador)</button>
       <button type="button" class="btn primary" id="tb-xlsx">Descargar tabla de seguimiento (Excel)</button>
+      <button type="button" class="btn" id="tb-png">Descargar imagen de la tabla (PNG)</button>
     </div>
     <div class="xpanel" id="tb-na-panel" hidden>
       <h3>Modo No aplica</h3>
@@ -1164,6 +1165,7 @@ function renderTablero(){
   const sx = wrap.scrollLeft, sy = wrap.scrollTop;
   wrap.textContent = '';
   $('#tb-xlsx').disabled = !res;
+  $('#tb-png').disabled = !res;
   if (!res){ $('#tb-info').textContent = 'No hay resoluciones configuradas.'; return; }
   const m = tbModel(res);
   if (!m.meses.length){
@@ -1293,6 +1295,46 @@ function tbSetMode(on){
   tbSt(on ? 'Modo No aplica activo. Haga clic en una celda sin reporte.' : '', '');
   renderTablero();
   if (on) $('#tb-na-pin').focus(); else $('#tb-na-btn').focus();
+}
+async function tbDescargarImagen(){
+  const res = $('#tb-res').value;
+  const tab = $('#tb-wrap .tb-tab');
+  if (!res || !tab){ tbSt('Seleccione una resolución con tabla de cargue.', 'err'); return; }
+  if (!dl){ tbSt(DL_MSG, 'err'); return; }
+  tbSt('Generando imagen…', '');
+  $('#tb-png').disabled = true;
+  try {
+    const XHTML = 'http://www.w3.org/1999/xhtml', SVG = 'http://www.w3.org/2000/svg';
+    const css = Array.from(document.styleSheets).map(sh => { try { return Array.from(sh.cssRules).map(r => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
+    const box = tab.getBoundingClientRect(), w = Math.ceil(box.width), hh = Math.ceil(box.height) + 60, pad = 16;
+    const d = new Date(), f = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    const root = document.createElementNS(XHTML, 'div');
+    root.setAttribute('style', 'background:#fff;color:#1a1a1a;padding:' + pad + 'px;box-sizing:border-box;width:' + (w + 2 * pad) + 'px;font-family:system-ui,Arial,sans-serif');
+    const style = document.createElementNS(XHTML, 'style'); style.textContent = css; root.append(style);
+    const title = document.createElementNS(XHTML, 'div');
+    title.setAttribute('style', 'font-weight:700;font-size:18px;margin:0 0 10px');
+    title.textContent = 'Cargue por equipo y mes · Resolución ' + res + ' · ' + f;
+    root.append(title);
+    const clone = tab.cloneNode(true);
+    clone.querySelectorAll('caption').forEach(c => c.remove());
+    clone.style.width = w + 'px'; clone.style.maxWidth = 'none';
+    root.append(clone);
+    const xml = new XMLSerializer().serializeToString(root);
+    const svg = '<svg xmlns="' + SVG + '" width="' + (w + 2 * pad) + '" height="' + (hh + 2 * pad) + '"><foreignObject width="100%" height="100%">' + xml + '</foreignObject></svg>';
+    const img = new Image();
+    await new Promise((ok, fail) => { img.onload = ok; img.onerror = () => fail(new Error('no se pudo preparar la tabla como imagen')); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    const scale = 2, canvas = document.createElement('canvas');
+    canvas.width = (w + 2 * pad) * scale; canvas.height = (hh + 2 * pad) * scale;
+    const ctx = canvas.getContext('2d'); ctx.scale(scale, scale); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w + 2 * pad, hh + 2 * pad); ctx.drawImage(img, 0, 0);
+    const blob = await new Promise((ok, fail) => canvas.toBlob(b => b ? ok(b) : fail(new Error('no se pudo crear el PNG')), 'image/png'));
+    const filename = ('Cargue_EBS_' + res + '_' + f + '.png').replace(/[^\w.\-]+/g, '_');
+    await dl.save({ filename, data: new Uint8Array(await blob.arrayBuffer()) });
+    tbSt('Imagen enviada a descargas: ' + filename, 'ok');
+  } catch (err){
+    const code = err && err.code;
+    if (code === 'declined') tbSt('La descarga no se realizó.', '');
+    else tbSt(code === 'host_unavailable' || code === 'unavailable' ? DL_MSG : 'No se pudo generar la imagen: ' + ((err && err.message) || err || 'error desconocido'), 'err');
+  } finally { $('#tb-png').disabled = false; }
 }
 async function tbDescargar(){
   const res = $('#tb-res').value;
@@ -1959,6 +2001,7 @@ $('#tb-res').addEventListener('change', () => { tbSt('', ''); renderTablero(); }
 $('#tb-na-btn').addEventListener('click', () => tbSetMode(!tbMode));
 $('#tb-na-fin').addEventListener('click', () => tbSetMode(false));
 $('#tb-xlsx').addEventListener('click', tbDescargar);
+$('#tb-png').addEventListener('click', tbDescargarImagen);
 // la casilla de borradores de la descarga multiperiodo queda sincronizada con la de la vista
 $('#c-borr').addEventListener('change', () => { $('#m-borr').checked = $('#c-borr').checked; renderMulti(); });
 $('#m-borr').addEventListener('change', () => { $('#c-borr').checked = $('#m-borr').checked; renderConsolidado(); });
