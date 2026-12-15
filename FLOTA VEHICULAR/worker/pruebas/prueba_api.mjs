@@ -109,6 +109,27 @@ verificar('rechaza clave incorrecta', r.estado === 401, r.datos);
 
 r = await api('POST', '/api/auth/login', { usuario: 'fantasma', clave: 'loquesea' });
 verificar('no revela si el usuario existe', r.estado === 401, r.datos);
+verificar('usuario desconocido no provoca un 500', r.estado !== 500, r.datos);
+
+// El señuelo contra el que se compara cuando el usuario no existe se escribió
+// una vez con 120000 iteraciones. El runtime de Cloudflare no admite más de
+// 100000 y devolvía «Error interno del servidor» en la pantalla de ingreso a
+// cualquiera que se equivocara de usuario; en Node no hay tope, así que la
+// prueba de arriba pasaba igual. Esta revisa el número en el propio código.
+{
+  const fuentes = ['../src/rutas_admin.js', '../src/lib.js', '../src/index.js'];
+  let maximo = 0;
+  for (const f of fuentes) {
+    const txt = fs.readFileSync(new URL(f, import.meta.url), 'utf8');
+    for (const m of txt.matchAll(/pbkdf2\$(\d+)\$/g)) maximo = Math.max(maximo, Number(m[1]));
+  }
+  verificar('ningún hash escrito en el código pasa de 100000 iteraciones',
+    maximo > 0 && maximo <= 100000, { maximo });
+}
+
+r = await api('POST', '/api/auth/login', { usuario: ' Danilo ', clave: 'ClaveInicial2026' });
+verificar('el usuario no distingue mayúsculas ni espacios sobrantes',
+  r.estado === 200 && !!r.datos.token, r.datos);
 
 r = await api('POST', '/api/auth/login', { usuario: 'danilo', clave: 'ClaveInicial2026' });
 verificar('ingresa el usuario principal', r.estado === 200 && !!r.datos.token, r.datos);

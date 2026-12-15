@@ -16,14 +16,19 @@ ruta('POST', '/api/auth/login', async ({ db, cuerpo, env }) => {
   const { usuario, clave } = cuerpo;
   if (!usuario || !clave) throw malaPeticion('Usuario y clave son obligatorios');
 
+  // El nombre de usuario no distingue mayúsculas: en el teléfono el teclado
+  // pone la primera en mayúscula solo, y «Danilo» dejaba a la persona afuera.
   const u = await db.prepare(`
     SELECT u.*, p.nombres, p.apellidos
       FROM usuarios u LEFT JOIN personas p ON p.id = u.persona_id
-     WHERE u.usuario = ? AND u.activo = 1`).bind(usuario.trim()).first();
+     WHERE lower(u.usuario) = lower(?) AND u.activo = 1`).bind(usuario.trim()).first();
 
   // Se verifica siempre contra un hash, exista o no el usuario, para no revelar
-  // por diferencia de tiempo si el nombre de usuario existe.
-  const hashReferencia = 'pbkdf2$120000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
+  // por diferencia de tiempo si el nombre de usuario existe. OJO: el número de
+  // iteraciones de este señuelo tiene que ser uno que el runtime acepte (<=
+  // 100000); con 120000 reventaba con un 500 cada vez que alguien se
+  // equivocaba de usuario, en vez de decir «usuario o clave incorrectos».
+  const hashReferencia = 'pbkdf2$100000$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=';
   const valida = await verificarClave(clave, u ? u.clave_hash : hashReferencia);
   if (!u || !valida) throw noAutorizado('Usuario o clave incorrectos');
 

@@ -18,7 +18,7 @@
  * peticiones e ignora en silencio lo que no entiende — un campo que no se
  * guarda y ningún mensaje de error. Por eso se comprueba y se avisa.
  */
-const VERSION_API_REQUERIDA = 22;
+const VERSION_API_REQUERIDA = 23;
 
 const esLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
 const API = localStorage.getItem('flota_api') ||
@@ -398,7 +398,10 @@ async function entrar(ev) {
   try {
     const r = await api('/api/auth/login', {
       metodo: 'POST',
-      cuerpo: { usuario: $('#in-usuario').value.trim(), clave: $('#in-clave').value },
+      // Los nombres de usuario se guardan en minúscula; el teclado del teléfono
+      // pone la primera en mayúscula sin avisar.
+      cuerpo: { usuario: $('#in-usuario').value.trim().toLowerCase(),
+                clave: $('#in-clave').value },
     });
     sesion = { token: r.token, ...r.usuario };
     localStorage.setItem('flota_sesion', JSON.stringify(sesion));
