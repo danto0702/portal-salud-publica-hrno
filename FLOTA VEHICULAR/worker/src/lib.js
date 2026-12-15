@@ -34,7 +34,7 @@
  *      y día operativo en hora de Colombia
  *   6  kilometraje y tripulación obligatorios, fotografías de salida y llegada
  */
-const VERSION_API = 22;
+const VERSION_API = 23;
 
 /**
  * Juegos de roles que usan las rutas.
@@ -124,6 +124,9 @@ async function hashClave(clave, saltBytes, iteraciones) {
 async function verificarClave(clave, almacenado) {
   if (!almacenado || !almacenado.startsWith('pbkdf2$')) return false;
   const [, iter, salt] = almacenado.split('$');
+  // Un hash guardado con más iteraciones de las que admite el runtime no se
+  // puede comprobar: vale como clave equivocada, nunca como error del servidor.
+  if (!(Number(iter) > 0) || Number(iter) > ITERACIONES) return false;
   const calculado = await hashClave(clave, deB64(salt), Number(iter));
   // Comparación de tiempo constante
   if (calculado.length !== almacenado.length) return false;
